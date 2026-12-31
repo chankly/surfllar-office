@@ -26,7 +26,7 @@ namespace HSoft.SurfllarSchool.Application.Commands.Enrollments
 
             enrollment.RemoveAttachment(attachment);
             await _enrollmentRepository.Save(enrollment);
-            await _fileStorage.DeleteAsync(attachment.StoredPath, cancellationToken);
+            await _fileStorage.DeleteAsync(StorageArea.Attachments, attachment.StoredPath, cancellationToken);
 
             return Result.Success<Guid, AppError>(attachment.Id);
         }

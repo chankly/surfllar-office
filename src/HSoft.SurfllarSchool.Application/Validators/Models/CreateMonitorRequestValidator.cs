@@ -10,7 +10,6 @@ namespace HSoft.SurfllarSchool.Application.Validators.Models
             RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
             RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
             RuleFor(x => x.Password).NotEmpty().MinimumLength(6).MaximumLength(100);
-            RuleFor(x => x.Photo).MaximumLength(500);
             RuleFor(x => x.Phone).MaximumLength(50);
         }
     }

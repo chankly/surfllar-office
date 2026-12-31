@@ -27,7 +27,7 @@ namespace HSoft.SurfllarSchool.Application.Commands.Students
                 Guid.NewGuid(),
                 data.Name,
                 data.Surnames,
-                data.Photo,
+                null,
                 email,
                 data.BirthDate,
                 data.Phone,

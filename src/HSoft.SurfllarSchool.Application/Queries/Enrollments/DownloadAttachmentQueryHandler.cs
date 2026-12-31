@@ -27,7 +27,7 @@ namespace HSoft.SurfllarSchool.Application.Queries.Enrollments
             if (attachment is null)
                 return Result.Failure<AttachmentDownload, AppError>(AppError.NotFound("Attachment not found."));
 
-            var content = await _fileStorage.OpenReadAsync(attachment.StoredPath, cancellationToken);
+            var content = await _fileStorage.OpenReadAsync(StorageArea.Attachments, attachment.StoredPath, cancellationToken);
             if (content is null)
                 return Result.Failure<AttachmentDownload, AppError>(AppError.NotFound("Attachment file not found."));
 

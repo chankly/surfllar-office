@@ -84,14 +84,14 @@ Las reglas que son invariantes del propio agregado viven en el dominio (fábrica
 ### 3.5 Inyección de dependencias
 
 - Autofac como contenedor (`AutofacServiceProviderFactory`).
-- `Program.cs` compone: `PersistenceModule` (repositorios y servicios de persistencia) y extensiones `IServiceCollection` para mediador, validadores, DbContext, Identity y almacenamiento de adjuntos.
+- `Program.cs` compone: `PersistenceModule` (repositorios y servicios de persistencia) y extensiones `IServiceCollection` para mediador, validadores, DbContext, Identity y almacenamiento de archivos (adjuntos y fotos).
 - Interfaces de repositorio viven en `Application/Repositories`; las de servicios (p. ej. `IFileStorage`) en `Application/Services`; opciones de configuración en `Application/Options`.
 
 ### 3.6 Configuración
 
 - `appsettings.json` + `appsettings.{Environment}.json`, user secrets y variables de entorno (`HostBuilderExtensions`).
 - Secretos (credenciales del seed, cadena de conexión) nunca en el repositorio.
-- Secciones previstas: `ConnectionStrings:MyCompany`, `Seed:FirstMonitor`, `Storage` (ruta y límites de adjuntos), `Serilog`.
+- Secciones previstas: `ConnectionStrings:MyCompany`, `Seed:FirstMonitor`, `Storage` (`AttachmentsPath`, `MonitorsPhotosPath`, `StudentsPhotosPath`, `MaxFileSizeBytes`, `MaxPhotoSizeBytes`, `AllowedContentTypes`, `AllowedPhotoContentTypes`), `Serilog`.
 
 ## 4. Autenticación y autorización (Identity API Endpoints)
 
@@ -149,8 +149,9 @@ Se sustituye el esquema de la plantilla basado en JWT + introspección OAuth2 (D
   - `Enrollments`: índice único `(SurfClassId, StudentId)`; índices por `SurfClassId` y `StudentId`.
   - `Attachments`: índice por `EnrollmentId`.
 - **Soft delete**: query filter global en `Monitor` y `SurfClass` (`DeletedAt == null`); el listado de clases con `includeDeleted=true` usa `IgnoreQueryFilters()` y las comprobaciones de borrado de monitor consultan explícitamente solo clases no eliminadas.
-- **Concurrencia y transacciones**: altas que afectan a Identity y dominio (alta de monitor) van en una transacción; el alta de adjunto coordina disco + BD y limpia el archivo si falla la persistencia.
-- **Adjuntos**: metadatos en `Attachments`; binarios en disco local bajo la ruta configurada, fuera de `wwwroot` y con nombres almacenados seguros para evitar path traversal. La subida/descarga se hace a través de `IFileStorage` (definido en `Application`, implementación local en `Api/Infrastructure/Storage/LocalFileStorage`; no se expone el disco directamente).
+- **Concurrencia y transacciones**: altas que afectan a Identity y dominio (alta de monitor) van en una transacción; el alta de adjunto y la subida/reemplazo de foto coordinan disco + BD y limpian el archivo nuevo si falla la persistencia.
+- **Adjuntos**: metadatos en `Attachments`; binarios en disco local bajo la ruta configurada, fuera de `wwwroot` y con nombres almacenados seguros para evitar path traversal. La subida/descarga se hace a través de `IFileStorage` (definido en `Application`, implementación local en `Api/Infrastructure/Storage/LocalFileStorage`; no se expone el disco directamente) indicando el área (`StorageArea`: `Attachments`, `MonitorPhotos`, `StudentPhotos`).
+- **Fotos de perfil**: `Monitor.Photo` y `Student.Photo` guardan el nombre del archivo almacenado (nombre único `Guid` + extensión derivada del tipo de contenido) en `StorageOptions.MonitorsPhotosPath` (`storage/monitors`) o `StudentsPhotosPath` (`storage/students`). Solo se admiten imágenes y los límites/tipos son configurables (`MaxPhotoSizeBytes`, `AllowedPhotoContentTypes`). Reemplazar una foto guarda la nueva y elimina la anterior; la eliminación lógica de un monitor conserva su archivo. Las respuestas exponen `photo` como `/api/monitors/{id}/photo` o `/api/students/{id}/photo` (o `null`).
 
 ## 6. Superficie HTTP prevista
 
@@ -170,6 +171,9 @@ Todas las rutas de negocio van bajo `/api` y requieren bearer token. Convención
 | `POST /api/monitors` | Alta de monitor (crea usuario Identity + `Monitor`) |
 | `GET /api/monitors?email=&name=&page=&pageSize=` | Listado paginado, sin eliminados |
 | `DELETE /api/monitors/{id}` | Borrado lógico (puede fallar con `409` por regla de 3 h) |
+| `PUT /api/monitors/{id}/photo` | Subir o reemplazar foto (`multipart/form-data`, campo `file`) |
+| `GET /api/monitors/{id}/photo` | Descargar foto del monitor |
+| `DELETE /api/monitors/{id}/photo` | Eliminar foto del monitor |
 
 ### 6.3 Alumnos
 
@@ -179,6 +183,9 @@ Todas las rutas de negocio van bajo `/api` y requieren bearer token. Convención
 | `GET /api/students?email=&name=&page=&pageSize=` | Listado paginado |
 | `GET /api/students/{id}` | Consulta por id |
 | `PUT /api/students/{id}` | Edición de alumno |
+| `PUT /api/students/{id}/photo` | Subir o reemplazar foto (`multipart/form-data`, campo `file`) |
+| `GET /api/students/{id}/photo` | Descargar foto del alumno |
+| `DELETE /api/students/{id}/photo` | Eliminar foto del alumno |
 
 ### 6.4 Clases
 
@@ -213,6 +220,7 @@ Códigos de error relevantes: `400` validación/regla de negocio, `401` sin toke
 | Sin roles en v1 | Roles `Admin`/`Monitor` desde el inicio | Todos los monitores autenticados tienen las mismas capacidades |
 | Soft delete en `Monitor` y `SurfClass` | Borrado físico | Campos de eliminación definidos en la especificación funcional |
 | Adjuntos en disco local tras `IFileStorage` | Azure Blob / binarios en BD | Suficiente para v1 y sustituible por implementación |
+| Fotos de perfil en disco por área (`storage/monitors`, `storage/students`) con endpoints `PUT/GET/DELETE .../photo` | URLs externas en `Photo` o multiplart en alta/edición | Separa el ciclo de vida del archivo de las altas/ediciones; nombre único evita colisiones y reutiliza `IFileStorage` |
 | Fechas UTC en dominio y API | Zona horaria de la escuela | Simplicidad y ausencia de dependencias de zona |
 | Spot como texto libre | Catálogo de spots o enum | No se definió catálogo de spots; el lugar no siempre es una playa |
 | Mediator + `Result` + FluentValidation + EF Core (plantilla) | MediatR, excepciones como flujo, Dapper | Convenciones ya establecidas en la plantilla |
@@ -223,7 +231,7 @@ Códigos de error relevantes: `400` validación/regla de negocio, `401` sin toke
 - Sin registro público; el alta de monitores exige token de monitor existente y no eliminado.
 - Contraseña del seed fuera del repositorio; política de contraseñas de Identity.
 - Comprobación de monitor activo en cada petición autenticada; bloqueo de Identity al eliminar.
-- Adjuntos almacenados fuera de `wwwroot`, con validación de tipo/tamaño, nombre almacenado generado y descarga controlada por autorización.
+- Adjuntos y fotos almacenados fuera de `wwwroot`, con validación de tipo/tamaño, nombre almacenado generado y descarga controlada por autorización.
 - ProblemDetails sin detalles internos fuera de desarrollo.
 - Validación de entrada en el borde (FluentValidation) y reglas de negocio en validadores/dominio.
 
@@ -237,16 +245,16 @@ Códigos de error relevantes: `400` validación/regla de negocio, `401` sin toke
 
 - Roles y autorización granular.
 - Confirmación de email, recuperación de contraseña y 2FA de Identity.
-- Almacenamiento de adjuntos en Azure Blob u otro proveedor (basta con otra implementación de `IFileStorage`).
+- Almacenamiento de adjuntos y fotos en Azure Blob u otro proveedor (basta con otra implementación de `IFileStorage`).
 - Borrado lógico de alumnos y edición de clases.
 - Catálogo de spots.
 - Operaciones en lote o exportaciones.
 
 ## 11. Despliegue local con Docker
 
-- `Dockerfile` multi-stage en la raíz: build con `mcr.microsoft.com/dotnet/sdk:10.0` (restore + publish de `HSoft.SurfllarSchool.Api`) y runtime con `mcr.microsoft.com/dotnet/aspnet:10.0`, usuario no root, puerto `8080` y directorio `/app/storage/attachments` con permisos del usuario de la aplicación.
+- `Dockerfile` multi-stage en la raíz: build con `mcr.microsoft.com/dotnet/sdk:10.0` (restore + publish de `HSoft.SurfllarSchool.Api`) y runtime con `mcr.microsoft.com/dotnet/aspnet:10.0`, usuario no root, puerto `8080` y directorios `/app/storage/attachments`, `/app/storage/monitors` y `/app/storage/students` con permisos del usuario de la aplicación.
 - `.dockerignore` excluye artefactos de build, repositorio, documentación, `.env` y almacenamiento local.
 - `docker-compose.yml` levanta:
   - `sqlserver` (`mcr.microsoft.com/mssql/server:2022-latest`) con healthcheck, puerto `1433` y volumen `sqlserver-data` en `/var/opt/mssql`.
-  - `api` construida desde el `Dockerfile`, dependiente de `sqlserver` sano, puerto `5094:8080`, variable `ConnectionStrings__MyCompany`, `Storage__AttachmentsPath=/app/storage/attachments`, volumen `attachments-data` montado en esa ruta y variables `Seed__FirstMonitor__Name/Email/Password` (y `Phone` opcional).
+  - `api` construida desde el `Dockerfile`, dependiente de `sqlserver` sano, puerto `5094:8080`, variable `ConnectionStrings__MyCompany`, variables `Storage__AttachmentsPath=/app/storage/attachments`, `Storage__MonitorsPhotosPath=/app/storage/monitors` y `Storage__StudentsPhotosPath=/app/storage/students`, volúmenes `attachments-data`, `monitors-photos-data` y `students-photos-data` montados en esas rutas y variables `Seed__FirstMonitor__Name/Email/Password` (y `Phone` opcional).
 - Las credenciales (`SQLSERVER_PASSWORD`, `FIRST_MONITOR_*`) se leen de un `.env` local ignorado por git a partir de `.env.example`; no se versionan contraseñas. El email del primer monitor actúa como usuario de login; la validación de seed existente sigue exigiendo también `Name`.

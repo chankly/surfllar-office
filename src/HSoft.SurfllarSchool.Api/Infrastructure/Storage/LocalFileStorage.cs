@@ -6,25 +6,27 @@ namespace HSoft.SurfllarSchool.Api.Infrastructure.Storage
 {
     public sealed class LocalFileStorage : IFileStorage
     {
-        private readonly string _rootPath;
+        private readonly Dictionary<StorageArea, string> _rootPaths;
 
         public LocalFileStorage(IOptions<ApplicationOptions> options, IHostEnvironment environment)
         {
-            var configured = string.IsNullOrWhiteSpace(options.Value.StorageOptions.AttachmentsPath)
-                ? "storage/attachments"
-                : options.Value.StorageOptions.AttachmentsPath;
+            var storageOptions = options.Value.StorageOptions;
 
-            _rootPath = Path.GetFullPath(Path.IsPathRooted(configured)
-                ? configured
-                : Path.Combine(environment.ContentRootPath, configured));
+            _rootPaths = new Dictionary<StorageArea, string>
+            {
+                [StorageArea.Attachments] = ResolvePath(environment.ContentRootPath, storageOptions.AttachmentsPath, "storage/attachments"),
+                [StorageArea.MonitorPhotos] = ResolvePath(environment.ContentRootPath, storageOptions.MonitorsPhotosPath, "storage/monitors"),
+                [StorageArea.StudentPhotos] = ResolvePath(environment.ContentRootPath, storageOptions.StudentsPhotosPath, "storage/students")
+            };
 
-            Directory.CreateDirectory(_rootPath);
+            foreach (var rootPath in _rootPaths.Values)
+                Directory.CreateDirectory(rootPath);
         }
 
-        public async Task<string> SaveAsync(string fileExtension, Stream content, CancellationToken cancellationToken = default)
+        public async Task<string> SaveAsync(StorageArea area, string fileExtension, Stream content, CancellationToken cancellationToken = default)
         {
             var storedFileName = $"{Guid.NewGuid():N}{fileExtension}";
-            var fullPath = GetSafePath(storedFileName);
+            var fullPath = GetSafePath(area, storedFileName);
 
             await using var target = new FileStream(
                 fullPath,
@@ -39,9 +41,9 @@ namespace HSoft.SurfllarSchool.Api.Infrastructure.Storage
             return storedFileName;
         }
 
-        public Task<Stream?> OpenReadAsync(string storedPath, CancellationToken cancellationToken = default)
+        public Task<Stream?> OpenReadAsync(StorageArea area, string storedPath, CancellationToken cancellationToken = default)
         {
-            var fullPath = GetSafePath(storedPath);
+            var fullPath = GetSafePath(area, storedPath);
             if (!File.Exists(fullPath))
                 return Task.FromResult<Stream?>(null);
 
@@ -56,21 +58,32 @@ namespace HSoft.SurfllarSchool.Api.Infrastructure.Storage
             return Task.FromResult<Stream?>(stream);
         }
 
-        public Task DeleteAsync(string storedPath, CancellationToken cancellationToken = default)
+        public Task DeleteAsync(StorageArea area, string storedPath, CancellationToken cancellationToken = default)
         {
-            var fullPath = GetSafePath(storedPath);
+            var fullPath = GetSafePath(area, storedPath);
             if (File.Exists(fullPath))
                 File.Delete(fullPath);
 
             return Task.CompletedTask;
         }
 
-        private string GetSafePath(string storedPath)
+        private static string ResolvePath(string contentRootPath, string configuredPath, string defaultPath)
         {
-            var fullPath = Path.GetFullPath(Path.Combine(_rootPath, storedPath));
-            var rootWithSeparator = _rootPath.EndsWith(Path.DirectorySeparatorChar)
-                ? _rootPath
-                : _rootPath + Path.DirectorySeparatorChar;
+            var configured = string.IsNullOrWhiteSpace(configuredPath) ? defaultPath : configuredPath;
+            return Path.GetFullPath(Path.IsPathRooted(configured)
+                ? configured
+                : Path.Combine(contentRootPath, configured));
+        }
+
+        private string GetSafePath(StorageArea area, string storedPath)
+        {
+            if (!_rootPaths.TryGetValue(area, out var rootPath))
+                throw new InvalidOperationException($"Storage area '{area}' is not configured.");
+
+            var fullPath = Path.GetFullPath(Path.Combine(rootPath, storedPath));
+            var rootWithSeparator = rootPath.EndsWith(Path.DirectorySeparatorChar)
+                ? rootPath
+                : rootPath + Path.DirectorySeparatorChar;
 
             if (!fullPath.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Invalid storage path.");

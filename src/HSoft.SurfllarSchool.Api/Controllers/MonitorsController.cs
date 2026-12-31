@@ -62,5 +62,60 @@ namespace HSoft.SurfllarSchool.Api.Controllers
 
             return NoContent();
         }
+
+        /// <summary>
+        /// Uploads or replaces the photo of a monitor.
+        /// </summary>
+        [HttpPut("{id:guid}/photo")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> UploadPhoto(Guid id, IFormFile? file, CancellationToken cancellationToken)
+        {
+            if (file is null || file.Length == 0)
+                return Problem(detail: "A non-empty photo file is required.", statusCode: StatusCodes.Status400BadRequest);
+
+            await using var stream = file.OpenReadStream();
+            var result = await _mediator.Send(
+                new SetMonitorPhotoCommand(id, file.FileName, file.ContentType ?? "application/octet-stream", file.Length, stream),
+                cancellationToken);
+
+            if (result.IsFailure)
+                return ProblemFrom(result.Error);
+
+            return NoContent();
+        }
+
+        /// <summary>
+        /// Downloads the photo of a monitor.
+        /// </summary>
+        [HttpGet("{id:guid}/photo")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetPhoto(Guid id, CancellationToken cancellationToken)
+        {
+            var result = await _mediator.Send(new GetMonitorPhotoQuery(id), cancellationToken);
+
+            if (result.IsFailure)
+                return ProblemFrom(result.Error);
+
+            return File(result.Value.Content, result.Value.ContentType);
+        }
+
+        /// <summary>
+        /// Deletes the photo of a monitor.
+        /// </summary>
+        [HttpDelete("{id:guid}/photo")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> DeletePhoto(Guid id, CancellationToken cancellationToken)
+        {
+            var result = await _mediator.Send(new DeleteMonitorPhotoCommand(id), cancellationToken);
+
+            if (result.IsFailure)
+                return ProblemFrom(result.Error);
+
+            return NoContent();
+        }
     }
 }

@@ -6,7 +6,7 @@ Gestionar los monitores de la escuela de surf: su alta con credenciales de Ident
 ## Requirements
 
 ### Requirement: Alta de monitor
-Un monitor autenticado DEBE (MUST) poder dar de alta a otro monitor con `Name`, `Email` y `Password` obligatorios y `Photo` y `Phone` opcionales. El email DEBE ser único en el sistema sin distinguir mayúsculas. El sistema DEBE crear de forma atómica el usuario de Identity y el `Monitor` con el mismo `Id`, asignando `CreatedAt` y `CreatedByMonitorId`.
+Un monitor autenticado DEBE (MUST) poder dar de alta a otro monitor con `Name`, `Email` y `Password` obligatorios y `Phone` opcional. El email DEBE ser único en el sistema sin distinguir mayúsculas. El sistema DEBE crear de forma atómica el usuario de Identity y el `Monitor` con el mismo `Id`, asignando `CreatedAt` y `CreatedByMonitorId`.
 
 #### Scenario: Alta válida
 - **WHEN** un monitor autenticado envía `Name`, `Email` y `Password` válidos y el email no existe
@@ -57,3 +57,30 @@ Un monitor autenticado DEBE (MUST) poder marcar otro monitor como eliminado, reg
 #### Scenario: Monitor inexistente o ya eliminado
 - **WHEN** un monitor autenticado intenta eliminar un monitor que no existe o ya está eliminado
 - **THEN** el sistema responde `404`
+
+### Requirement: Foto de monitor
+Un monitor autenticado DEBE (MUST) poder subir o reemplazar, descargar y eliminar la foto de un monitor mediante `PUT`, `GET` y `DELETE /api/monitors/{id}/photo`. La foto DEBE guardarse en el área de fotos de monitores con nombre único y validando tipo de imagen y tamaño máximo configurados. Las respuestas de monitor DEBEN exponer `photo` como la URL `/api/monitors/{id}/photo` o `null`.
+
+#### Scenario: Subida válida
+- **WHEN** un monitor autenticado sube una imagen permitida dentro del tamaño máximo a `PUT /api/monitors/{id}/photo`
+- **THEN** el sistema responde `204`, guarda el archivo con nombre único en el almacenamiento de fotos de monitores y la respuesta del monitor expone `photo` como `/api/monitors/{id}/photo`
+
+#### Scenario: Reemplazo de foto
+- **WHEN** un monitor que ya tiene foto recibe una nueva subida válida
+- **THEN** el sistema guarda la nueva foto y elimina el archivo anterior
+
+#### Scenario: Tipo o tamaño no permitido
+- **WHEN** se sube un archivo que no es una imagen permitida o supera el tamaño máximo de foto
+- **THEN** el sistema responde `400` y no guarda archivo ni modifica la foto del monitor
+
+#### Scenario: Descarga de foto
+- **WHEN** un monitor autenticado descarga la foto de un monitor que la tiene
+- **THEN** el sistema responde `200` con el binario y su tipo de contenido
+
+#### Scenario: Monitor inexistente, eliminado o sin foto
+- **WHEN** se descarga, elimina o sube foto para un monitor inexistente o eliminado, o se descarga o elimina una foto inexistente
+- **THEN** el sistema responde `404`
+
+#### Scenario: Borrado de foto
+- **WHEN** un monitor autenticado elimina la foto existente de un monitor
+- **THEN** el sistema responde `204`, elimina el archivo del almacenamiento y deja `photo` en `null`

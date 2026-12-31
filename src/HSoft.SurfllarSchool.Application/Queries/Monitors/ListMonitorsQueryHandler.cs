@@ -32,7 +32,7 @@ namespace HSoft.SurfllarSchool.Application.Queries.Monitors
                     m.Id,
                     m.Name,
                     m.Email,
-                    m.Photo,
+                    MapPhoto(m.Id, m.Photo),
                     m.Phone,
                     m.CreatedAt,
                     m.CreatedByMonitorId))
@@ -41,5 +41,8 @@ namespace HSoft.SurfllarSchool.Application.Queries.Monitors
             return Result.Success<PagedResponse<MonitorResponse>, AppError>(
                 new PagedResponse<MonitorResponse>(response, request.Page, request.PageSize, totalCount));
         }
+
+        private static string? MapPhoto(Guid monitorId, string? photo) =>
+            photo is null ? null : $"/api/monitors/{monitorId}/photo";
     }
 }
