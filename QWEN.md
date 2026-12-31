@@ -1,0 +1,69 @@
+# QWEN.md — HSoft.SurfllarSchool
+
+Contexto del proyecto para agentes. La fuente de verdad funcional y técnica está en `docs/` y en las specs vivas de OpenSpec; este archivo resume lo esencial y enlaza al detalle.
+
+## Qué es el proyecto
+
+Servicio Web API REST para una escuela de surf: gestión de monitores, alumnos, clases programadas y reservas de alumnos en clases. Lo consumirá un frontend posterior (app móvil o Blazor WebAssembly). El acceso está restringido a monitores autenticados.
+
+## Documentación de referencia
+
+- `docs/project-definition.md` — definición funcional: alcance, lenguaje ubicuo (ES→EN), modelo de dominio, casos de uso, reglas de negocio y supuestos.
+- `docs/architecture.md` — arquitectura técnica: capas, patrones, Identity API Endpoints, persistencia, endpoints previstos y decisiones.
+- `openspec/specs/<capacidad>/spec.md` — specs vivas: `autenticacion`, `monitores`, `alumnos`, `clases`, `clase-alumno`.
+
+Al implementar o cambiar comportamiento, mantener docs y specs coherentes con el código.
+
+## Stack y estructura
+
+Solución `HSoft.SurfllarSchool.slnx`, **.NET 10**, Clean Architecture en cuatro proyectos:
+
+| Proyecto | Responsabilidad |
+|---|---|
+| `src/HSoft.SurfllarSchool.Domain` | Entidades, enumeraciones, eventos de dominio y primitivas. Sin dependencias de infraestructura |
+| `src/HSoft.SurfllarSchool.Application` | Commands/Queries con Mediator, handlers, DTOs, validadores FluentValidation, interfaces de repositorios/servicios, behaviors |
+| `src/HSoft.SurfllarSchool.Persistence` | EF Core 10 + SQL Server, configuraciones, repositorios, Identity store, migraciones |
+| `src/HSoft.SurfllarSchool.Api` | Controllers, filtros, ProblemDetails, Swagger, autenticación/autorización y composición (Autofac) |
+
+Librerías principales ya presentes: `Mediator` (source generator) + `CSharpFunctionalExtensions` (`Result`), `FluentValidation`, `EF Core SqlServer` (DbContextPool con reintentos), `Autofac`, `Serilog`, `Swashbuckle`. No se usa AutoMapper.
+
+El código actual de dominio/API (`Match`, `MatchReferee`, `MatchesController`, etc.) es el ejemplo de la plantilla y se sustituirá por el dominio de la escuela de surf.
+
+## Convenciones
+
+- **Idioma**: todo el código (entidades, propiedades, métodos, DTOs, enumeraciones, mensajes de error) en **inglés**; documentación, specs y este archivo en **español**.
+- **Handlers**: orquestan y devuelven `Result`/`Result<T>`. Las validaciones de forma del mensaje van en validadores de modelos (las ejecuta `FluentValidationFilter`); las reglas que consultan repositorio, en validadores de comandos/consultas (las ejecuta `ValidationBehavior`). Las invariantes del agregado viven en el dominio.
+- **Dominio**: entidades con setters privados y fábrica estática `Create(...)`; eventos con `Entity.AddDomainEvent`. Domain es independiente de Identity y de ASP.NET.
+- **Errores**: `ProblemDetails` (400 validación/regla, 401, 404, 409 conflicto, 500 inesperado). JSON camelCase y enums como string.
+- **Fechas**: UTC en dominio, persistencia y API (ISO-8601).
+- **Build**: `dotnet build HSoft.SurfllarSchool.slnx`.
+- **OpenSpec**: validar specs con `openspec validate --specs --strict --no-interactive`.
+
+## Dominio (nombres en código)
+
+- `Monitor` — `Id` compartido con `ApplicationUser` (`IdentityUser<Guid>`). Campos: `Name`, `Email` (único), `Photo`, `Phone`, `CreatedAt`, `CreatedByMonitorId`, `DeletedAt`, `DeletedByMonitorId` (borrado lógico). La contraseña la gestiona Identity.
+- `Student` — `Name`, `Surnames`, `Photo`, `Email` (único), `BirthDate`, `Phone`, `CreatedAt`, `Enrollments`. Sin borrado en v1.
+- `SurfClass` — `ScheduledAt` (UTC), `Spot` (texto libre; **no** usar `Beach`), `MonitorId`, `CreatedAt`, `CreatedByMonitorId`, `DeletedAt`, `DeletedByMonitorId`, `Enrollments`.
+- `Enrollment` — `SurfClassId`, `StudentId`, `Status` (`EnrollmentStatus`), `Comment`, `Attachments`. Estados: `Reserved`, `CompletedAndPaid`, `CompletedPendingPayment`, `PaidPendingCompletion`, `Cancelled`. Cambio libre de estado.
+- `Attachment` — metadatos en BD; binario en disco local vía `IFileStorage` (fotos y vídeos con tipo/tamaño configurables).
+
+Reglas clave:
+
+- Email único case-insensitive en monitores y alumnos.
+- Alta de monitor: crea usuario de Identity + `Monitor` con el mismo `Id` de forma atómica.
+- Borrar monitor se bloquea si tiene alguna clase asignada **no eliminada** con `ScheduledAt + 3 h >= ahora`; al eliminarlo se inhabilita su acceso.
+- Alta de clase se rechaza si el monitor no existe/está eliminado o si hay otra clase **no eliminada** con el mismo `MonitorId` y `ScheduledAt`.
+- Borrar clase se bloquea si existe cualquier `Enrollment` asociado, **incluida `Cancelled`**.
+- No se puede repetir `Enrollment` para la misma clase y alumno.
+- Listados paginados (`page` 1-based, `pageSize` 20 por defecto/máx. 100); filtros de texto por coincidencia parcial case-insensitive. Listado de clases: filtros `from`/`to` por días UTC completos, `spot`, `monitorId`, `includeDeleted` (false por defecto).
+
+## Autenticación
+
+- **ASP.NET Core Identity API Endpoints** (`AddIdentityApiEndpoints<ApplicationUser>()` + `MapIdentityApi` bajo `/identity`): login y refresh con bearer tokens de Identity. Sin registro público, sin roles en v1.
+- `MyCompanyDbContext` hereda de `IdentityUserContext<ApplicationUser, Guid>` (sin tablas de roles). `ApplicationUser : IdentityUser<Guid>` con el mismo `Id` que `Monitor`.
+- Seed del primer monitor al arrancar desde `Seed:FirstMonitor` (idempotente, `CreatedByMonitorId = null`); credenciales fuera del repositorio.
+- Un monitor eliminado no puede hacer login y sus tokens se rechazan. Cualquier monitor activo autenticado puede invocar todas las operaciones.
+
+## Estado actual
+
+- Documentados definición, arquitectura y specs vivas (v1). Aún no hay implementación del dominio de escuela de surf ni proyectos de test.

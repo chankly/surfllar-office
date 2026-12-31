@@ -1,6 +1,6 @@
 # Definición del proyecto — HSoft.SurfllarSchool
 
-> Documento de definición funcional del producto. Fuente original: `initial-project.md`.
+> Documento de definición funcional del producto.
 > La documentación se escribe en español; todo el código (entidades, propiedades, métodos, DTOs, enumeraciones) se escribe en inglés. En este documento se indica el nombre en código de cada concepto.
 
 ## 1. Contexto y objetivo
@@ -30,7 +30,7 @@ El servicio expone endpoints REST que consumirá un frontend posterior (aplicaci
 - Registro público, recuperación de contraseña, confirmación de email y 2FA.
 - Borrado de alumnos.
 - Edición de clases (solo alta, listado y borrado).
-- Catálogo gestionado de playas (la playa es texto libre).
+- Catálogo gestionado de spots (el spot es texto libre).
 - Almacenamiento de adjuntos en la nube (se guarda en disco local).
 - Notificaciones, pagos reales o integración con pasarelas de pago (el estado de pago es manual).
 - Frontend (móvil o Blazor WASM).
@@ -100,7 +100,7 @@ Reglas:
 |---|---|---|---|---|
 | Id | `Id` | `Guid` | Sí | |
 | Fecha y hora | `ScheduledAt` | `DateTime` (UTC) | Sí | |
-| Playa | `Beach` | `string` | Sí | Texto libre |
+| Spot | `Spot` | `string` | Sí | Texto libre (playa u otro lugar donde se imparte la clase) |
 | Monitor que realiza la clase | `MonitorId` | `Guid` | Sí | Debe ser un monitor existente y no eliminado |
 | Fecha de inserción | `CreatedAt` | `DateTime` (UTC) | Sí, sistema | |
 | Monitor que dio de alta la clase | `CreatedByMonitorId` | `Guid` | Sí, sistema | Monitor autenticado que crea la clase |
@@ -192,13 +192,13 @@ Reglas:
 
 ### 5.4 Clases
 
-- **UC-CL-01 Alta de clase**: un monitor autenticado crea una `SurfClass`. Requeridos `ScheduledAt`, `Beach`, `MonitorId`. Se rechaza si:
+- **UC-CL-01 Alta de clase**: un monitor autenticado crea una `SurfClass`. Requeridos `ScheduledAt`, `Spot`, `MonitorId`. Se rechaza si:
   - ya existe otra clase no eliminada con el mismo `MonitorId` y `ScheduledAt`;
   - el monitor asignado no existe o está eliminado.
   `CreatedAt` y `CreatedByMonitorId` se asignan por el sistema.
 - **UC-CL-02 Listado de clases**: paginado; filtros opcionales:
   - `from` / `to` (rango de días UTC inclusivo: incluye todas las clases del día desde `00:00:00Z` de `from` hasta el final del día `to`, independientemente de la hora);
-  - `beach` (coincidencia parcial, case-insensitive);
+  - `spot` (coincidencia parcial, case-insensitive);
   - `monitorId`;
   - `includeDeleted` (por defecto `false`; si es `true`, incluye también las eliminadas).
 - **UC-CL-03 Eliminación de clase**: marca la clase como eliminada (`DeletedAt`, `DeletedByMonitorId`). Solo se permite si no existe ningún `Enrollment` asociado a la clase (incluidos los que están en estado `Cancelled`). Si no existe o ya está eliminada, `404`.
@@ -219,7 +219,7 @@ Decisiones confirmadas con el propietario:
 
 - Documentación en español; código en inglés.
 - Autenticación con Identity API Endpoints; `Monitor` con `Id` compartido con el usuario de Identity; sin roles.
-- Playa como texto libre.
+- Spot como texto libre (el lugar no siempre es una playa).
 - Borrado de monitor: solo cuentan clases asignadas no eliminadas y ventana de 3 horas.
 - Borrado de clase: cualquier `Enrollment` (incluida `Cancelled`) bloquea.
 - `Enrollment`: cambio libre de estado, comentario y adjuntos en v1.
@@ -233,7 +233,7 @@ Interpretaciones adoptadas (pendientes de confirmar si no se indicó lo contrari
 
 1. La unicidad `(MonitorId, ScheduledAt)` de clases se comprueba solo entre clases no eliminadas.
 2. Un alumno no puede repetir reserva en la misma clase.
-3. El filtro `beach` es también por coincidencia parcial case-insensitive.
+3. El filtro `spot` es también por coincidencia parcial case-insensitive.
 4. El listado de monitores excluye los eliminados (no tiene parámetro `includeDeleted`).
 5. Paginación con `page` 1-based, `pageSize` por defecto 20 y máximo 100; monitores y alumnos ordenados por `Name` ascendente y clases por `ScheduledAt` ascendente.
 6. Los mensajes de error de la API se escriben en inglés, en línea con el código y la plantilla existente.

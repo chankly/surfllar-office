@@ -6,10 +6,10 @@ Gestionar las clases de surf programadas: su alta con control de duplicados y mo
 ## Requirements
 
 ### Requirement: Alta de clase
-Un monitor autenticado DEBE (MUST) poder crear una clase con `ScheduledAt` (UTC), `Beach` y `MonitorId` obligatorios. El monitor asignado DEBE existir y no estar eliminado y NO DEBE existir otra clase no eliminada con el mismo `MonitorId` y `ScheduledAt`. El sistema DEBE asignar `CreatedAt` y `CreatedByMonitorId`.
+Un monitor autenticado DEBE (MUST) poder crear una clase con `ScheduledAt` (UTC), `Spot` y `MonitorId` obligatorios. El monitor asignado DEBE existir y no estar eliminado y NO DEBE existir otra clase no eliminada con el mismo `MonitorId` y `ScheduledAt`. El sistema DEBE asignar `CreatedAt` y `CreatedByMonitorId`.
 
 #### Scenario: Alta válida
-- **WHEN** un monitor autenticado envía `ScheduledAt`, `Beach` y un `MonitorId` existente y no eliminado, sin otra clase no eliminada en esa franja
+- **WHEN** un monitor autenticado envía `ScheduledAt`, `Spot` y un `MonitorId` existente y no eliminado, sin otra clase no eliminada en esa franja
 - **THEN** el sistema responde `201` con el `Id` de la clase y asigna `CreatedAt` y `CreatedByMonitorId`
 
 #### Scenario: Franja duplicada
@@ -25,11 +25,11 @@ Un monitor autenticado DEBE (MUST) poder crear una clase con `ScheduledAt` (UTC)
 - **THEN** el sistema responde `400` o `409` y no crea la clase
 
 #### Scenario: Campos obligatorios ausentes
-- **WHEN** la petición no incluye `ScheduledAt`, `Beach` o `MonitorId`
+- **WHEN** la petición no incluye `ScheduledAt`, `Spot` o `MonitorId`
 - **THEN** el sistema responde `400` con errores de validación y no crea la clase
 
 ### Requirement: Listado de clases
-El sistema DEBE (MUST) devolver las clases paginadas y ordenadas por `ScheduledAt` ascendente, con filtros opcionales por rango de días UTC (`from`/`to` inclusivo a día completo), `beach` parcial sin distinguir mayúsculas y `monitorId`. Por defecto DEBE excluir las eliminadas y DEBE incluirlas cuando `includeDeleted=true`.
+El sistema DEBE (MUST) devolver las clases paginadas y ordenadas por `ScheduledAt` ascendente, con filtros opcionales por rango de días UTC (`from`/`to` inclusivo a día completo), `spot` parcial sin distinguir mayúsculas y `monitorId`. Por defecto DEBE excluir las eliminadas y DEBE incluirlas cuando `includeDeleted=true`.
 
 #### Scenario: Listado por defecto
 - **WHEN** un monitor autenticado solicita el listado de clases sin filtros
@@ -44,7 +44,7 @@ El sistema DEBE (MUST) devolver las clases paginadas y ordenadas por `ScheduledA
 - **THEN** el sistema devuelve tanto las clases eliminadas como las no eliminadas que cumplen el resto de filtros
 
 #### Scenario: Filtros combinados
-- **WHEN** un monitor autenticado combina `beach` y `monitorId` con un rango de días
+- **WHEN** un monitor autenticado combina `spot` y `monitorId` con un rango de días
 - **THEN** el sistema devuelve solo las clases que cumplen todos los filtros
 
 ### Requirement: Eliminación lógica de clase

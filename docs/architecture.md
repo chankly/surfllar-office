@@ -145,7 +145,7 @@ Se sustituye el esquema de la plantilla basado en JWT + introspección OAuth2 (D
 - **Índices y unicidad**:
   - `Students`: índice único sobre email normalizado.
   - `Monitors`: email único (coherente con `AspNetUsers.NormalizedEmail` de Identity).
-  - `SurfClasses`: índice único filtrado `(MonitorId, ScheduledAt) WHERE DeletedAt IS NULL`; índices por `ScheduledAt`, `Beach`, `MonitorId`.
+  - `SurfClasses`: índice único filtrado `(MonitorId, ScheduledAt) WHERE DeletedAt IS NULL`; índices por `ScheduledAt`, `Spot`, `MonitorId`.
   - `Enrollments`: índice único `(SurfClassId, StudentId)`; índices por `SurfClassId` y `StudentId`.
   - `Attachments`: índice por `EnrollmentId`.
 - **Soft delete**: query filter global en `Monitor` y `SurfClass` (`DeletedAt == null`); el listado de clases con `includeDeleted=true` usa `IgnoreQueryFilters()` y las comprobaciones de borrado de monitor consultan explícitamente solo clases no eliminadas.
@@ -185,7 +185,7 @@ Todas las rutas de negocio van bajo `/api` y requieren bearer token. Convención
 | Método y ruta | Descripción |
 |---|---|
 | `POST /api/classes` | Alta de clase |
-| `GET /api/classes?from=&to=&beach=&monitorId=&includeDeleted=&page=&pageSize=` | Listado paginado con filtros |
+| `GET /api/classes?from=&to=&spot=&monitorId=&includeDeleted=&page=&pageSize=` | Listado paginado con filtros |
 | `DELETE /api/classes/{id}` | Borrado lógico (bloqueado con `409` si tiene reservas) |
 
 ### 6.5 Reservas y adjuntos
@@ -214,7 +214,7 @@ Códigos de error relevantes: `400` validación/regla de negocio, `401` sin toke
 | Soft delete en `Monitor` y `SurfClass` | Borrado físico | Campos de eliminación definidos en la especificación funcional |
 | Adjuntos en disco local tras `IFileStorage` | Azure Blob / binarios en BD | Suficiente para v1 y sustituible por implementación |
 | Fechas UTC en dominio y API | Zona horaria de la escuela | Simplicidad y ausencia de dependencias de zona |
-| Playa como texto libre | Catálogo de playas o enum | No se definió catálogo de playas |
+| Spot como texto libre | Catálogo de spots o enum | No se definió catálogo de spots; el lugar no siempre es una playa |
 | Mediator + `Result` + FluentValidation + EF Core (plantilla) | MediatR, excepciones como flujo, Dapper | Convenciones ya establecidas en la plantilla |
 
 ## 8. Seguridad
@@ -239,5 +239,5 @@ Códigos de error relevantes: `400` validación/regla de negocio, `401` sin toke
 - Confirmación de email, recuperación de contraseña y 2FA de Identity.
 - Almacenamiento de adjuntos en Azure Blob u otro proveedor (basta con otra implementación de `IFileStorage`).
 - Borrado lógico de alumnos y edición de clases.
-- Catálogo de playas.
+- Catálogo de spots.
 - Operaciones en lote o exportaciones.
