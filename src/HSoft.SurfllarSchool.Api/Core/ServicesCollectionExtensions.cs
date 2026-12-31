@@ -1,9 +1,11 @@
-﻿using Duende.AspNetCore.Authentication.OAuth2Introspection;
-using HSoft.SurfllarSchool.Api.Extensions;
-using HSoft.SurfllarSchool.Api.Filters;
+﻿using HSoft.SurfllarSchool.Api.Filters;
+using HSoft.SurfllarSchool.Api.Infrastructure.Json;
 using HSoft.SurfllarSchool.Application.Options;
+using HSoft.SurfllarSchool.Persistence;
+using HSoft.SurfllarSchool.Persistence.Identity;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.OpenApi.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using System.Reflection;
 using System.Text.Json.Serialization;
@@ -23,39 +25,30 @@ namespace HSoft.SurfllarSchool.Api.Core
                 {
                     opt.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
                     opt.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+                    opt.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
                 });
             services.AddEndpointsApiExplorer();
             services.Configure<RouteOptions>(options => options.LowercaseUrls = true);
             return services;
         }
 
-        public static IServiceCollection AddAuthentication(this IServiceCollection services, ConfigurationManager configuration)
+        public static IServiceCollection AddIdentityAuthentication(this IServiceCollection services, ConfigurationManager configuration)
         {
             services
-                 .AddAuthorization(options =>
-                 {
-                     options.AddPolicy("assessment.list", p => p.RequireClaim(""));
-                 })
-                .AddAuthentication("token")
-                // JWT tokens
-                .AddJwtBearer("token", options =>
+                .AddIdentityApiEndpoints<ApplicationUser>(options =>
                 {
-                    options.Authority = configuration["securityServer:authority"];
-                    options.RequireHttpsMetadata = true;
-                    options.TokenValidationParameters.ValidTypes = ["at+jwt"];
-                    options.TokenValidationParameters.ValidateAudience = false;
-
-
-                    // if token does not contain a dot, it is a reference token
-                    // Forward to the registered introspection scheme. Use the default name ("Introspection").
-                    options.ForwardDefaultSelector = AuthenticationForwardSelector.ForwardReferenceToken();
+                    options.User.RequireUniqueEmail = true;
+                    options.SignIn.RequireConfirmedEmail = false;
                 })
-                .AddOAuth2Introspection("Introspection", options =>
-                  {
-                      options.Authority = configuration["SecurityServer:Authority"];
-                      options.ClientId = configuration["SecurityServer:ApiName"];
-                      options.ClientSecret = configuration["SecurityServer:ApiSecret"];
-                  });
+                .AddEntityFrameworkStores<MyCompanyDbContext>();
+
+            services.AddAuthorization(options =>
+            {
+                options.FallbackPolicy = new AuthorizationPolicyBuilder()
+                    .RequireAuthenticatedUser()
+                    .Build();
+            });
+
             return services;
         }
 
@@ -63,6 +56,11 @@ namespace HSoft.SurfllarSchool.Api.Core
         {
             services.AddOptions();
             services.Configure<ApplicationOptions>(configuration);
+            services.Configure<ApplicationOptions>(options =>
+            {
+                configuration.GetSection(StorageOptions.SectionName).Bind(options.StorageOptions);
+                configuration.GetSection(SeedOptions.SectionName).Bind(options.SeedOptions);
+            });
             return services;
         }
 
@@ -78,22 +76,12 @@ namespace HSoft.SurfllarSchool.Api.Core
                     Type = SecuritySchemeType.ApiKey,
                     Scheme = "Bearer",
                     In = ParameterLocation.Header,
-                    Description = "JWT Authorization header using the Bearer scheme."
+                    Description = "Bearer token issued by Identity API Endpoints (Authorization: Bearer <accessToken>)."
                 });
 
-                c.AddSecurityRequirement(new OpenApiSecurityRequirement
+                c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
                 {
-                    {
-                        new OpenApiSecurityScheme
-                        {
-                            Reference = new OpenApiReference
-                            {
-                                Type = ReferenceType.SecurityScheme,
-                                Id = "Bearer"
-                            }
-                        },
-                        new string[] {}
-                    }
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
                 });
                 c.SwaggerDoc(version, new OpenApiInfo { Title = Domain.Constants.Application.ApiName, Version = version });
                 c.CustomSchemaIds(x => x.FullName);

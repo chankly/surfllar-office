@@ -20,8 +20,6 @@
 		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 		<PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
 		<PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
-		<PackageReference Include="Duende.AspNetCore.Authentication.OAuth2Introspection" Version="7.0.3" />
 		<PackageReference Include="Serilog.Enrichers.Environment" Version="3.0.1" />
 		<PackageReference Include="Serilog.Enrichers.Thread" Version="4.0.0" />
 		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
@@ -36,6 +34,5 @@
 
 	<ItemGroup>
 	  <Folder Include="wwwroot\" />
-	  <Folder Include="Infrastructure\Security\" />
 	</ItemGroup>
 </Project>
