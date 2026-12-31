@@ -24,7 +24,7 @@ namespace HSoft.SurfllarSchool.Api.Core
             builder.WebHost.UseKestrel().UseContentRoot(Directory.GetCurrentDirectory());
             builder.Services.AddConfiguredOptions(builder.Configuration);
             builder.Services.AddConfiguredControllers(builder.Configuration);
-            builder.Services.AddAuthentication(builder.Configuration);
+            builder.Services.AddIdentityAuthentication(builder.Configuration);
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
             builder.Services.AddProblemDetails();
 

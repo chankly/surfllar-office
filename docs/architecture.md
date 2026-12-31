@@ -78,7 +78,7 @@ Las reglas que son invariantes del propio agregado viven en el dominio (fábrica
 - Soft delete explícito en `Monitor` y `SurfClass` mediante `DeletedAt`/`DeletedByMonitorId` y métodos de dominio (`MarkAsDeleted`). En EF se apoya en query filters globales y se omite con `IgnoreQueryFilters()` cuando el caso de uso necesita incluir eliminados.
 - `MyCompanyDbContext` despacha los eventos de dominio antes de `SaveChangesAsync` y publica los de post-commit después de confirmar (`DispatchDomainEventsAsync`).
 - Configuraciones EF explícitas con longitudes, obligatoriedad e índices (incluidos índices únicos filtrados para reglas de unicidad).
-- Migraciones en el proyecto `Persistence`; aplicación mediante `ApplyMigrationCommand` / `ManagementController` o `dotnet ef database update`.
+- Migraciones en el proyecto `Persistence`; al arrancar, `DatabaseInitializer` aplica las migraciones pendientes y ejecuta el seed del primer monitor. También se pueden aplicar con `ApplyMigrationCommand` / `ManagementController` o `dotnet ef database update`.
 - `AddDbContextPool` con SQL Server y reintentos (`EnableRetryOnFailure`).
 
 ### 3.5 Inyección de dependencias
@@ -150,7 +150,7 @@ Se sustituye el esquema de la plantilla basado en JWT + introspección OAuth2 (D
   - `Attachments`: índice por `EnrollmentId`.
 - **Soft delete**: query filter global en `Monitor` y `SurfClass` (`DeletedAt == null`); el listado de clases con `includeDeleted=true` usa `IgnoreQueryFilters()` y las comprobaciones de borrado de monitor consultan explícitamente solo clases no eliminadas.
 - **Concurrencia y transacciones**: altas que afectan a Identity y dominio (alta de monitor) van en una transacción; el alta de adjunto coordina disco + BD y limpia el archivo si falla la persistencia.
-- **Adjuntos**: metadatos en `Attachments`; binarios en disco local bajo la ruta configurada, fuera de `wwwroot` y con nombres almacenados seguros para evitar path traversal. La subida/descarga se hace a través de `IFileStorage` (definido en `Application`, implementación local en `Api/Infrastructure/Storage` o `Persistence` según se decida al implementar; no se expone el disco directamente).
+- **Adjuntos**: metadatos en `Attachments`; binarios en disco local bajo la ruta configurada, fuera de `wwwroot` y con nombres almacenados seguros para evitar path traversal. La subida/descarga se hace a través de `IFileStorage` (definido en `Application`, implementación local en `Api/Infrastructure/Storage/LocalFileStorage`; no se expone el disco directamente).
 
 ## 6. Superficie HTTP prevista
 

@@ -64,6 +64,15 @@ Reglas clave:
 - Seed del primer monitor al arrancar desde `Seed:FirstMonitor` (idempotente, `CreatedByMonitorId = null`); credenciales fuera del repositorio.
 - Un monitor eliminado no puede hacer login y sus tokens se rechazan. Cualquier monitor activo autenticado puede invocar todas las operaciones.
 
+## Cómo ejecutar
+
+- Cadena de conexión: `ConnectionStrings:MyCompany` (SQL Server).
+- Primer monitor (seed): `Seed:FirstMonitor:Name`, `Seed:FirstMonitor:Email`, `Seed:FirstMonitor:Password` (y `Phone` opcional). Aportarlos por user secrets o variables de entorno; nunca en `appsettings.json`.
+- Al arrancar, la API aplica las migraciones pendientes y, si no hay monitores, ejecuta el seed.
+- Adjuntos: sección `Storage` (`AttachmentsPath`, `MaxFileSizeBytes`, `AllowedContentTypes`); los binarios se guardan en disco local fuera de `wwwroot`.
+- Autenticación: `POST /identity/login` y `POST /identity/refresh`; el resto de `/identity/*` responde `404`.
+- `Directory.Build.props` desactiva SourceLink porque el repo usa hashes SHA-256.
+
 ## Estado actual
 
-- Documentados definición, arquitectura y specs vivas (v1). Aún no hay implementación del dominio de escuela de surf ni proyectos de test.
+- Implementación inicial v1 completa: dominio, Application (CQRS + validadores), Persistence (EF Core + Identity + migración `InitialCreate`), Api (Identity API Endpoints, controllers, almacenamiento local, seed) y build correcto. Sin proyectos de test todavía.

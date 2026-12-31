@@ -1,5 +1,6 @@
 ﻿using Autofac;
 using HSoft.SurfllarSchool.Application.Services;
+using HSoft.SurfllarSchool.Persistence.Identity;
 using HSoft.SurfllarSchool.Persistence.Services;
 
 namespace HSoft.SurfllarSchool.Persistence.IoC.Autofac
@@ -10,6 +11,7 @@ namespace HSoft.SurfllarSchool.Persistence.IoC.Autofac
         {
             RegisterRepositories(builder);
             RegisterMigrationsService(builder);
+            RegisterIdentityServices(builder);
         }
 
         private void RegisterRepositories(ContainerBuilder builder)
@@ -28,6 +30,13 @@ namespace HSoft.SurfllarSchool.Persistence.IoC.Autofac
             builder.RegisterType<MigrationService>()
                 .InstancePerLifetimeScope()
                 .As<IMigrationService>();
+        }
+
+        private static void RegisterIdentityServices(ContainerBuilder builder)
+        {
+            builder.RegisterType<MonitorAccountService>()
+                .InstancePerLifetimeScope()
+                .As<IMonitorAccountService>();
         }
     }
 }

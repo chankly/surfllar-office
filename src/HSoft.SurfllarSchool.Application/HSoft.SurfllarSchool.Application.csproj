@@ -20,6 +20,7 @@
 		<PackageReference Include="CSharpFunctionalExtensions" Version="3.7.0" />
 		<PackageReference Include="Autofac.Extensions.DependencyInjection" Version="11.0.3" />
 		<PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+		<PackageReference Include="Microsoft.Extensions.Options" Version="10.0.16" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -1,7 +1,6 @@
 ﻿using FluentValidation;
 using HSoft.SurfllarSchool.Application.Behaviors;
-using HSoft.SurfllarSchool.Application.Queries.Customers;
-using HSoft.SurfllarSchool.Domain.DomainEvents;
+using Monitor = HSoft.SurfllarSchool.Domain.Entities.Monitors.Monitor;
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,13 +12,13 @@ namespace HSoft.SurfllarSchool.Application.IoC.Services
         {
             services.AddMediator(options =>
             {
-                options.Namespace = "Performance.RefereeEvaluator.Application";
+                options.Namespace = "HSoft.SurfllarSchool.Application";
                 options.ServiceLifetime = ServiceLifetime.Scoped;
                 options.GenerateTypesAsInternal = true;
                 options.NotificationPublisherType = typeof(ForeachAwaitPublisher);
                 // Domain assembly must be included so the source generator can match
                 // INotificationHandler<T> implementations to the notification types they handle.
-                options.Assemblies = [typeof(ApplicationServiceExtensions).Assembly, typeof(MatchCreatedDomainEvent).Assembly];
+                options.Assemblies = [typeof(ApplicationServiceExtensions).Assembly, typeof(Monitor).Assembly];
                 options.PipelineBehaviors = [typeof(LoggingBehavior<,>), typeof(ValidationBehavior<,>)];
                 options.StreamPipelineBehaviors = [];
             });
@@ -27,7 +26,7 @@ namespace HSoft.SurfllarSchool.Application.IoC.Services
 
         public static void AddValidators(this IServiceCollection services)
         {
-            services.AddValidatorsFromAssemblyContaining<GetMatchQuery>();
+            services.AddValidatorsFromAssembly(typeof(ApplicationServiceExtensions).Assembly);
         }
     }
 }
