@@ -241,3 +241,12 @@ Códigos de error relevantes: `400` validación/regla de negocio, `401` sin toke
 - Borrado lógico de alumnos y edición de clases.
 - Catálogo de spots.
 - Operaciones en lote o exportaciones.
+
+## 11. Despliegue local con Docker
+
+- `Dockerfile` multi-stage en la raíz: build con `mcr.microsoft.com/dotnet/sdk:10.0` (restore + publish de `HSoft.SurfllarSchool.Api`) y runtime con `mcr.microsoft.com/dotnet/aspnet:10.0`, usuario no root, puerto `8080` y directorio `/app/storage/attachments` con permisos del usuario de la aplicación.
+- `.dockerignore` excluye artefactos de build, repositorio, documentación, `.env` y almacenamiento local.
+- `docker-compose.yml` levanta:
+  - `sqlserver` (`mcr.microsoft.com/mssql/server:2022-latest`) con healthcheck, puerto `1433` y volumen `sqlserver-data` en `/var/opt/mssql`.
+  - `api` construida desde el `Dockerfile`, dependiente de `sqlserver` sano, puerto `5094:8080`, variable `ConnectionStrings__MyCompany`, `Storage__AttachmentsPath=/app/storage/attachments`, volumen `attachments-data` montado en esa ruta y variables `Seed__FirstMonitor__Name/Email/Password` (y `Phone` opcional).
+- Las credenciales (`SQLSERVER_PASSWORD`, `FIRST_MONITOR_*`) se leen de un `.env` local ignorado por git a partir de `.env.example`; no se versionan contraseñas. El email del primer monitor actúa como usuario de login; la validación de seed existente sigue exigiendo también `Name`.

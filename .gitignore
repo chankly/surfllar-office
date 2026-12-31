@@ -427,3 +427,6 @@ FodyWeavers.xsd
 
 # Runtime attachment storage
 **/storage/attachments/
+
+# Local Docker environment (secrets and seed credentials)
+.env
