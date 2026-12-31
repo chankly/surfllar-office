@@ -8,11 +8,11 @@ namespace HSoft.SurfllarSchool.Api.Infrastructure.Storage
     {
         private readonly string _rootPath;
 
-        public LocalFileStorage(IOptions<StorageOptions> options, IHostEnvironment environment)
+        public LocalFileStorage(IOptions<ApplicationOptions> options, IHostEnvironment environment)
         {
-            var configured = string.IsNullOrWhiteSpace(options.Value.AttachmentsPath)
+            var configured = string.IsNullOrWhiteSpace(options.Value.StorageOptions.AttachmentsPath)
                 ? "storage/attachments"
-                : options.Value.AttachmentsPath;
+                : options.Value.StorageOptions.AttachmentsPath;
 
             _rootPath = Path.GetFullPath(Path.IsPathRooted(configured)
                 ? configured

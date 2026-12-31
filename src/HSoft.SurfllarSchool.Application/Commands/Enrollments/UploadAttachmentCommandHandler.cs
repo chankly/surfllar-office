@@ -19,11 +19,11 @@ namespace HSoft.SurfllarSchool.Application.Commands.Enrollments
         public UploadAttachmentCommandHandler(
             IEnrollmentRepository enrollmentRepository,
             IFileStorage fileStorage,
-            IOptions<StorageOptions> storageOptions)
+            IOptions<ApplicationOptions> applicationOptions)
         {
             _enrollmentRepository = enrollmentRepository;
             _fileStorage = fileStorage;
-            _storageOptions = storageOptions.Value;
+            _storageOptions = applicationOptions.Value.StorageOptions;
         }
 
         public async ValueTask<Result<AttachmentResponse, AppError>> Handle(UploadAttachmentCommand request, CancellationToken cancellationToken)

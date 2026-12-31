@@ -56,8 +56,11 @@ namespace HSoft.SurfllarSchool.Api.Core
         {
             services.AddOptions();
             services.Configure<ApplicationOptions>(configuration);
-            services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
-            services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
+            services.Configure<ApplicationOptions>(options =>
+            {
+                configuration.GetSection(StorageOptions.SectionName).Bind(options.StorageOptions);
+                configuration.GetSection(SeedOptions.SectionName).Bind(options.SeedOptions);
+            });
             return services;
         }
 

@@ -29,7 +29,7 @@ namespace HSoft.SurfllarSchool.Api.Infrastructure.Seed
             if (await monitorRepository.AnyAsync(cancellationToken))
                 return;
 
-            var seed = services.GetRequiredService<IOptions<SeedOptions>>().Value.FirstMonitor;
+            var seed = services.GetRequiredService<IOptions<ApplicationOptions>>().Value.SeedOptions.FirstMonitor;
             if (seed is null
                 || string.IsNullOrWhiteSpace(seed.Name)
                 || string.IsNullOrWhiteSpace(seed.Email)
