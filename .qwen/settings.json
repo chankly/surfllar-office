@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir *)",
+      "Bash(openspec *)",
+      "Bash(del *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(dotnet *)",
+      "Bash(findstr *)",
+      "Bash(more)",
+      "Bash(sqllocaldb *)",
+      "Bash(set *)",
+      "Bash(sqlcmd *)",
+      "Bash(ping *)",
+      "Bash(curl.exe *)",
+      "Bash(echo.)",
+      "Bash(rmdir *)",
+      "Bash(git switch *)",
+      "Bash(docker *)",
+      "Bash(docker compose version)"
+    ]
+  },
+  "$version": 4
+}

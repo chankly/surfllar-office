@@ -1,0 +1,18 @@
+using FluentValidation;
+using HSoft.SurfllarSchool.Application.Models.Students;
+
+namespace HSoft.SurfllarSchool.Application.Validators.Models
+{
+    public sealed class CreateStudentRequestValidator : AbstractValidator<CreateStudentRequest>
+    {
+        public CreateStudentRequestValidator()
+        {
+            RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
+            RuleFor(x => x.Surnames).MaximumLength(300);
+            RuleFor(x => x.Photo).MaximumLength(500);
+            RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
+            RuleFor(x => x.BirthDate).NotEmpty();
+            RuleFor(x => x.Phone).MaximumLength(50);
+        }
+    }
+}
