@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/HSoft.SurfllarSchool.Api/HSoft.SurfllarSchool.Api.csproj" />
+  <Project Path="src/HSoft.SurfllarSchool.Application/HSoft.SurfllarSchool.Application.csproj" />
+  <Project Path="src/HSoft.SurfllarSchool.Domain/HSoft.SurfllarSchool.Domain.csproj" />
+  <Project Path="src/HSoft.SurfllarSchool.Persistence/HSoft.SurfllarSchool.Persistence.csproj" />
+</Solution>
