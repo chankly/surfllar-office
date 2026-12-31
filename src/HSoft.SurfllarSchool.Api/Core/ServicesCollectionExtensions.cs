@@ -73,10 +73,11 @@ namespace HSoft.SurfllarSchool.Api.Core
                 c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                 {
                     Name = "Authorization",
-                    Type = SecuritySchemeType.ApiKey,
-                    Scheme = "Bearer",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "opaque",
                     In = ParameterLocation.Header,
-                    Description = "Bearer token issued by Identity API Endpoints (Authorization: Bearer <accessToken>)."
+                    Description = "Paste the accessToken returned by POST /identity/login. Swagger adds the 'Bearer ' prefix automatically."
                 });
 
                 c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
