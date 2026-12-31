@@ -16,7 +16,10 @@
       "Bash(ping *)",
       "Bash(curl.exe *)",
       "Bash(echo.)",
-      "Bash(rmdir *)"
+      "Bash(rmdir *)",
+      "Bash(git switch *)",
+      "Bash(docker *)",
+      "Bash(docker compose version)"
     ]
   },
   "$version": 4

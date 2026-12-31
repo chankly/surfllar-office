@@ -73,6 +73,14 @@ Reglas clave:
 - Autenticación: `POST /identity/login` y `POST /identity/refresh`; el resto de `/identity/*` responde `404`.
 - `Directory.Build.props` desactiva SourceLink porque el repo usa hashes SHA-256.
 
+## Docker
+
+- Copiar `.env.example` a `.env` y completar `SQLSERVER_PASSWORD` y las credenciales `FIRST_MONITOR_*` (el login usa `FIRST_MONITOR_EMAIL` como usuario).
+- `docker compose up --build` arranca SQL Server 2022 y la API; la API queda en `http://localhost:5094` y SQL Server en `localhost:1433`.
+- El compose monta `attachments-data` en `/app/storage/attachments` (vía `Storage__AttachmentsPath`) y `sqlserver-data` en `/var/opt/mssql`.
+- El seed del primer monitor se pasa como `Seed__FirstMonitor__Name/Email/Password` y solo se crea si no existe ningún monitor.
+- `.env` está ignorado por git; Dockerfile multi-stage en la raíz y `.dockerignore` excluyen artefactos de build y ficheros locales.
+
 ## Estado actual
 
-- Implementación inicial v1 completa: dominio, Application (CQRS + validadores), Persistence (EF Core + Identity + migración `InitialCreate`), Api (Identity API Endpoints, controllers, almacenamiento local, seed) y build correcto. Sin proyectos de test todavía.
+- Implementación inicial v1 completa: dominio, Application (CQRS + validadores), Persistence (EF Core + Identity + migración `InitialCreate`), Api (Identity API Endpoints, controllers, almacenamiento local, seed), Docker (`Dockerfile` + `docker-compose.yml`) y build correcto. Sin proyectos de test todavía.
