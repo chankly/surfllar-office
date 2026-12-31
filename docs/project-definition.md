@@ -1,0 +1,239 @@
+# Definición del proyecto — HSoft.SurfllarSchool
+
+> Documento de definición funcional del producto.
+> La documentación se escribe en español; todo el código (entidades, propiedades, métodos, DTOs, enumeraciones) se escribe en inglés. En este documento se indica el nombre en código de cada concepto.
+
+## 1. Contexto y objetivo
+
+HSoft.SurfllarSchool es un servicio Web API que da soporte a una escuela de surf. Su propósito es que los monitores de la escuela puedan:
+
+- Gestionar los monitores que dan las clases y administran la escuela.
+- Gestionar las clases programadas y su realización.
+- Gestionar los alumnos y las reservas de los alumnos en las clases.
+
+El servicio expone endpoints REST que consumirá un frontend posterior (aplicación móvil o Blazor WebAssembly). El acceso está restringido: solo pueden usar la API los monitores autenticados.
+
+## 2. Alcance
+
+### 2.1 En alcance (v1)
+
+- Autenticación con ASP.NET Core Identity API Endpoints (login y refresh con bearer tokens). Sin registro público.
+- Alta, listado y eliminación lógica de monitores.
+- Alta, listado, consulta y edición de alumnos. Sin borrado de alumnos.
+- Alta, listado y eliminación lógica de clases.
+- Gestión de la relación clase–alumno (`Enrollment`): reservar alumno en una clase, cambio libre de estado, comentario y adjuntos (fotos y vídeos).
+- Seed del primer monitor para poder arrancar el sistema.
+
+### 2.2 Fuera de alcance (v1)
+
+- Roles y permisos diferenciados (todos los monitores autenticados tienen las mismas capacidades).
+- Registro público, recuperación de contraseña, confirmación de email y 2FA.
+- Borrado de alumnos.
+- Edición de clases (solo alta, listado y borrado).
+- Catálogo gestionado de spots (el spot es texto libre).
+- Almacenamiento de adjuntos en la nube (se guarda en disco local).
+- Notificaciones, pagos reales o integración con pasarelas de pago (el estado de pago es manual).
+- Frontend (móvil o Blazor WASM).
+
+## 3. Actores y acceso
+
+- **Monitor**: único actor. Usuario autenticado con credenciales gestionadas por Identity. No hay roles en v1: cualquier monitor no eliminado puede realizar todas las operaciones.
+- **Sistema**: asigna fechas de alta/eliminación y el monitor que realizó alta/eliminación. El primer monitor lo crea un seed de arranque (sin monitor autor).
+- El acceso a todos los endpoints de negocio exige bearer token válido emitido por Identity. Un monitor marcado como eliminado no puede iniciar sesión y sus tokens dejan de ser aceptados.
+
+## 4. Lenguaje ubicuo y modelo de dominio
+
+| Español | Código (inglés) | Descripción |
+|---|---|---|
+| Monitor | `Monitor` | Monitor de la escuela |
+| Alumno | `Student` | Alumno que recibe clases |
+| Clase | `SurfClass` | Sesión de surf programada |
+| Clase–alumno | `Enrollment` | Relación entre un alumno y una clase |
+| Estado de reserva | `EnrollmentStatus` | Estado de la reserva |
+| Adjunto | `Attachment` | Foto o vídeo asociado a una reserva |
+
+Todas las entidades tienen identificador `Id` de tipo `Guid`. Las entidades de dominio tienen propiedades con setter privado y fábrica estática `Create(...)`.
+
+### 4.1 Monitor (`Monitor`)
+
+| Campo (ES) | Código | Tipo | Obligatorio | Notas |
+|---|---|---|---|---|
+| Id | `Id` | `Guid` | Sí | Compartido con el usuario de Identity (`ApplicationUser.Id`) |
+| Nombre | `Name` | `string` | Sí | |
+| Email | `Email` | `string` | Sí | Único en el sistema (case-insensitive) |
+| Password | — | — | Sí (en el alta) | Gestionada por Identity; `Monitor` no almacena contraseña |
+| Foto | `Photo` | `string?` | No | URL o ruta relativa a la foto |
+| Teléfono | `Phone` | `string?` | No | |
+| Fecha de alta | `CreatedAt` | `DateTime` (UTC) | Sí, sistema | |
+| Monitor que dio de alta | `CreatedByMonitorId` | `Guid?` | Sí, sistema | `null` para el monitor creado por seed del sistema |
+| Fecha de eliminación | `DeletedAt` | `DateTime?` (UTC) | No, sistema | Borrado lógico |
+| Monitor que eliminó | `DeletedByMonitorId` | `Guid?` | No, sistema | Borrado lógico |
+
+Reglas:
+
+- El email es único entre monitores (normalizado y comparado sin distinguir mayúsculas).
+- `Monitor` y su `ApplicationUser` se crean de forma atómica con el mismo `Id`.
+- Un monitor eliminado no puede autenticarse, no puede ser asignado a una clase y no se devuelve en el listado por defecto.
+
+### 4.2 Alumno (`Student`)
+
+| Campo (ES) | Código | Tipo | Obligatorio | Notas |
+|---|---|---|---|---|
+| Id | `Id` | `Guid` | Sí | |
+| Nombre | `Name` | `string` | Sí | |
+| Apellidos | `Surnames` | `string?` | No | |
+| Foto | `Photo` | `string?` | No | |
+| Email | `Email` | `string` | Sí | Único en el sistema (case-insensitive) |
+| Fecha de nacimiento | `BirthDate` | `DateOnly` | Sí | |
+| Teléfono | `Phone` | `string?` | No | |
+| Fecha de alta | `CreatedAt` | `DateTime` (UTC) | Sí, sistema | |
+| Clases | `Enrollments` | colección de `Enrollment` | — | Relación con las clases del alumno |
+
+Reglas:
+
+- El email es único entre alumnos (normalizado y comparado sin distinguir mayúsculas).
+- El alumno no tiene borrado lógico ni físico en v1.
+
+### 4.3 Clase (`SurfClass`)
+
+| Campo (ES) | Código | Tipo | Obligatorio | Notas |
+|---|---|---|---|---|
+| Id | `Id` | `Guid` | Sí | |
+| Fecha y hora | `ScheduledAt` | `DateTime` (UTC) | Sí | |
+| Spot | `Spot` | `string` | Sí | Texto libre (playa u otro lugar donde se imparte la clase) |
+| Monitor que realiza la clase | `MonitorId` | `Guid` | Sí | Debe ser un monitor existente y no eliminado |
+| Fecha de inserción | `CreatedAt` | `DateTime` (UTC) | Sí, sistema | |
+| Monitor que dio de alta la clase | `CreatedByMonitorId` | `Guid` | Sí, sistema | Monitor autenticado que crea la clase |
+| Fecha de eliminación | `DeletedAt` | `DateTime?` (UTC) | No, sistema | Borrado lógico |
+| Monitor que eliminó la clase | `DeletedByMonitorId` | `Guid?` | No, sistema | |
+| Lista de alumnos | `Enrollments` | colección de `Enrollment` | — | |
+
+Reglas:
+
+- No puede existir otra clase no eliminada con el mismo `MonitorId` y `ScheduledAt`.
+- El monitor asignado debe existir y no estar eliminado.
+- Solo se puede marcar como eliminada si no tiene ningún `Enrollment` asociado (en cualquier estado, incluido `Cancelled`).
+- El listado excluye las clases eliminadas salvo que se pida explícitamente incluirlas.
+
+### 4.4 Reserva clase–alumno (`Enrollment`)
+
+| Campo (ES) | Código | Tipo | Obligatorio | Notas |
+|---|---|---|---|---|
+| Id | `Id` | `Guid` | Sí | |
+| Clase | `SurfClassId` | `Guid` | Sí | Clase existente y no eliminada |
+| Alumno | `StudentId` | `Guid` | Sí | Alumno existente |
+| Estado | `Status` | `EnrollmentStatus` | Sí | Inicialmente `Reserved` |
+| Comentario | `Comment` | `string?` | No | |
+| Adjuntos | `Attachments` | colección de `Attachment` | — | |
+
+Estados (`EnrollmentStatus`):
+
+| Español | Código |
+|---|---|
+| Reservada | `Reserved` |
+| Realizada y pagada | `CompletedAndPaid` |
+| Realizada y pendiente de pago | `CompletedPendingPayment` |
+| Pagada y pendiente de realizar | `PaidPendingCompletion` |
+| Cancelada | `Cancelled` |
+
+Reglas:
+
+- Un alumno no puede tener dos reservas para la misma clase.
+- El estado se puede cambiar libremente entre cualquiera de los cinco valores (sin máquina de estados).
+- La reserva no se elimina; para "anularla" se cambia su estado a `Cancelled`.
+- No se puede reservar en una clase eliminada.
+
+### 4.5 Adjunto (`Attachment`)
+
+| Campo (ES) | Código | Tipo | Obligatorio | Notas |
+|---|---|---|---|---|
+| Id | `Id` | `Guid` | Sí | |
+| Reserva | `EnrollmentId` | `Guid` | Sí | |
+| Nombre de archivo | `FileName` | `string` | Sí | Nombre original del archivo |
+| Ruta almacenada | `StoredPath` | `string` | Sí | Ruta relativa dentro del almacenamiento local |
+| Tipo de contenido | `ContentType` | `string` | Sí | |
+| Tamaño | `SizeBytes` | `long` | Sí | |
+| Fecha de subida | `UploadedAt` | `DateTime` (UTC) | Sí, sistema | |
+
+Reglas:
+
+- Solo se admiten imágenes y vídeos; el límite de tamaño y los tipos permitidos son configurables.
+- Los metadatos viven en base de datos; el binario se guarda en disco local a través de la abstracción `IFileStorage`.
+- Al borrar un adjunto se eliminan tanto el registro como el archivo físico.
+
+### 4.6 Reglas transversales
+
+- **Fechas**: todas las fechas y horas se almacenan y exponen en UTC (ISO-8601).
+- **Emails**: se normalizan (trim y minúsculas) antes de comparar y guardar; la unicidad es case-insensitive.
+- **Listados**: paginados (`page`, `pageSize`, 1-based) y con filtros de texto por coincidencia parcial case-insensitive.
+- **Campos obligatorios**: se validan en el borde de la API antes de llegar al handler.
+
+## 5. Casos de uso
+
+### 5.1 Autenticación y acceso
+
+- **UC-AU-01 Iniciar sesión**: un monitor con credenciales válidas obtiene un bearer token a través de Identity API Endpoints (`POST /identity/login`). Un monitor eliminado no puede iniciar sesión.
+- **UC-AU-02 Renovar token**: `POST /identity/refresh` con el refresh token de Identity.
+- **UC-AU-03 Arranque del primer monitor (seed)**: al arrancar, si no existe ningún monitor, el sistema crea el primero a partir de configuración (`Seed:FirstMonitor`), con `CreatedByMonitorId = null`. Es idempotente.
+- **Restricción de acceso**: cualquier endpoint de negocio sin token válido devuelve `401`. No existe registro público de usuarios.
+
+### 5.2 Alumnos
+
+- **UC-AL-01 Alta de alumno**: crea un `Student`. Requeridos `Name`, `Email`, `BirthDate`. Si el email ya existe en el sistema, se rechaza. `CreatedAt` se asigna por el sistema.
+- **UC-AL-02 Listado de alumnos**: paginado; filtros opcionales por `email` y `name` (coincidencia parcial, case-insensitive).
+- **UC-AL-03 Consulta de alumno**: obtiene un alumno por `Id`; si no existe, `404`.
+- **UC-AL-04 Edición de alumno**: actualiza los datos del alumno (incluido email). El email sigue siendo obligatorio y único (excluyendo al propio alumno). Si no existe, `404`.
+
+### 5.3 Monitores
+
+- **UC-MO-01 Alta de monitor**: un monitor autenticado crea otro monitor. Requeridos `Name`, `Email`, `Password`; opcionales `Photo`, `Phone`. Si el email ya existe, se rechaza. Se crean el usuario de Identity y el `Monitor` con el mismo `Id` de forma atómica; `CreatedAt` y `CreatedByMonitorId` se asignan por el sistema.
+- **UC-MO-02 Listado de monitores**: paginado; filtros opcionales por `email` y `name` (coincidencia parcial, case-insensitive). Excluye monitores eliminados.
+- **UC-MO-03 Eliminación de monitor**: marca el monitor como eliminado (`DeletedAt`, `DeletedByMonitorId`). Se bloquea si el monitor tiene alguna clase asignada **no eliminada** con `ScheduledAt + 3 horas >= ahora`. Si se permite, además se inhabilita su acceso a la API. No se permite eliminar un monitor ya eliminado.
+
+### 5.4 Clases
+
+- **UC-CL-01 Alta de clase**: un monitor autenticado crea una `SurfClass`. Requeridos `ScheduledAt`, `Spot`, `MonitorId`. Se rechaza si:
+  - ya existe otra clase no eliminada con el mismo `MonitorId` y `ScheduledAt`;
+  - el monitor asignado no existe o está eliminado.
+  `CreatedAt` y `CreatedByMonitorId` se asignan por el sistema.
+- **UC-CL-02 Listado de clases**: paginado; filtros opcionales:
+  - `from` / `to` (rango de días UTC inclusivo: incluye todas las clases del día desde `00:00:00Z` de `from` hasta el final del día `to`, independientemente de la hora);
+  - `spot` (coincidencia parcial, case-insensitive);
+  - `monitorId`;
+  - `includeDeleted` (por defecto `false`; si es `true`, incluye también las eliminadas).
+- **UC-CL-03 Eliminación de clase**: marca la clase como eliminada (`DeletedAt`, `DeletedByMonitorId`). Solo se permite si no existe ningún `Enrollment` asociado a la clase (incluidos los que están en estado `Cancelled`). Si no existe o ya está eliminada, `404`.
+
+### 5.5 Reservas clase–alumno
+
+- **UC-RE-01 Reservar alumno en clase**: crea un `Enrollment` para una clase no eliminada y un alumno existentes, en estado `Reserved`. Se rechaza si el alumno ya tiene una reserva en esa clase.
+- **UC-RE-02 Listar reservas de una clase**: devuelve las reservas de la clase con alumno, estado, comentario y metadatos de adjuntos.
+- **UC-RE-03 Cambiar estado**: cambia `Status` a cualquier otro de los cinco valores.
+- **UC-RE-04 Editar comentario**: actualiza `Comment`.
+- **UC-RE-05 Subir adjunto**: asocia una foto o vídeo a una reserva. Valida tipo y tamaño configurados; guarda el binario en disco local y los metadatos en base de datos.
+- **UC-RE-06 Listar y descargar adjuntos**: devuelve los adjuntos de una reserva y permite descargar el binario.
+- **UC-RE-07 Borrar adjunto**: elimina el registro y el archivo físico.
+
+## 6. Decisiones funcionales y supuestos
+
+Decisiones confirmadas con el propietario:
+
+- Documentación en español; código en inglés.
+- Autenticación con Identity API Endpoints; `Monitor` con `Id` compartido con el usuario de Identity; sin roles.
+- Spot como texto libre (el lugar no siempre es una playa).
+- Borrado de monitor: solo cuentan clases asignadas no eliminadas y ventana de 3 horas.
+- Borrado de clase: cualquier `Enrollment` (incluida `Cancelled`) bloquea.
+- `Enrollment`: cambio libre de estado, comentario y adjuntos en v1.
+- Adjuntos en disco local con abstracción `IFileStorage`.
+- Alumnos: alta, listado, consulta y edición; sin borrado.
+- Listados paginados y filtros por coincidencia parcial.
+- Alta de monitor autenticada (registro público deshabilitado) + seed del primer monitor.
+- Fechas en UTC; rango de días del listado de clases interpretado en UTC.
+
+Interpretaciones adoptadas (pendientes de confirmar si no se indicó lo contrario):
+
+1. La unicidad `(MonitorId, ScheduledAt)` de clases se comprueba solo entre clases no eliminadas.
+2. Un alumno no puede repetir reserva en la misma clase.
+3. El filtro `spot` es también por coincidencia parcial case-insensitive.
+4. El listado de monitores excluye los eliminados (no tiene parámetro `includeDeleted`).
+5. Paginación con `page` 1-based, `pageSize` por defecto 20 y máximo 100; monitores y alumnos ordenados por `Name` ascendente y clases por `ScheduledAt` ascendente.
+6. Los mensajes de error de la API se escriben en inglés, en línea con el código y la plantilla existente.
