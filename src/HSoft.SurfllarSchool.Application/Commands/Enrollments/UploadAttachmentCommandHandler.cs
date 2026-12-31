@@ -47,7 +47,7 @@ namespace HSoft.SurfllarSchool.Application.Commands.Enrollments
             if (extension.Length > 11 || extension.Any(c => !char.IsLetterOrDigit(c) && c != '.'))
                 extension = string.Empty;
 
-            var storedPath = await _fileStorage.SaveAsync(extension, request.Content, cancellationToken);
+            var storedPath = await _fileStorage.SaveAsync(StorageArea.Attachments, extension, request.Content, cancellationToken);
 
             try
             {
@@ -65,7 +65,7 @@ namespace HSoft.SurfllarSchool.Application.Commands.Enrollments
             }
             catch
             {
-                await _fileStorage.DeleteAsync(storedPath, CancellationToken.None);
+                await _fileStorage.DeleteAsync(StorageArea.Attachments, storedPath, CancellationToken.None);
                 throw;
             }
         }

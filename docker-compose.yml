@@ -29,6 +29,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__MyCompany: "Server=sqlserver;Database=SurfllarSchool;User Id=sa;Password=${SQLSERVER_PASSWORD};TrustServerCertificate=True;"
       Storage__AttachmentsPath: /app/storage/attachments
+      Storage__MonitorsPhotosPath: /app/storage/monitors
+      Storage__StudentsPhotosPath: /app/storage/students
       Seed__FirstMonitor__Name: ${FIRST_MONITOR_NAME}
       Seed__FirstMonitor__Email: ${FIRST_MONITOR_EMAIL}
       Seed__FirstMonitor__Password: ${FIRST_MONITOR_PASSWORD}
@@ -37,8 +39,12 @@ services:
       - "5094:8080"
     volumes:
       - attachments-data:/app/storage/attachments
+      - monitors-photos-data:/app/storage/monitors
+      - students-photos-data:/app/storage/students
     restart: unless-stopped
 
 volumes:
   sqlserver-data:
   attachments-data:
+  monitors-photos-data:
+  students-photos-data:

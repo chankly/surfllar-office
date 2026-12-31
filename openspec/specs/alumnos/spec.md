@@ -6,7 +6,7 @@ Gestionar los alumnos de la escuela de surf: alta con email único, listado pagi
 ## Requirements
 
 ### Requirement: Alta de alumno
-Un monitor autenticado DEBE (MUST) poder dar de alta un alumno con `Name`, `Email` y `BirthDate` obligatorios y `Surnames`, `Photo` y `Phone` opcionales. El email DEBE ser único en el sistema sin distinguir mayúsculas y `CreatedAt` DEBE asignarlo el sistema.
+Un monitor autenticado DEBE (MUST) poder dar de alta un alumno con `Name`, `Email` y `BirthDate` obligatorios y `Surnames` y `Phone` opcionales. El email DEBE ser único en el sistema sin distinguir mayúsculas y `CreatedAt` DEBE asignarlo el sistema.
 
 #### Scenario: Alta válida
 - **WHEN** un monitor autenticado envía `Name`, `Email` y `BirthDate` válidos y el email no existe
@@ -60,3 +60,30 @@ Un monitor autenticado DEBE (MUST) poder actualizar los datos de un alumno exist
 #### Scenario: Edición de alumno inexistente
 - **WHEN** un monitor autenticado intenta actualizar un alumno que no existe
 - **THEN** el sistema responde `404`
+
+### Requirement: Foto de alumno
+Un monitor autenticado DEBE (MUST) poder subir o reemplazar, descargar y eliminar la foto de un alumno mediante `PUT`, `GET` y `DELETE /api/students/{id}/photo`. La foto DEBE guardarse en el área de fotos de alumnos con nombre único y validando tipo de imagen y tamaño máximo configurados. Las respuestas de alumno DEBEN exponer `photo` como la URL `/api/students/{id}/photo` o `null`.
+
+#### Scenario: Subida válida
+- **WHEN** un monitor autenticado sube una imagen permitida dentro del tamaño máximo a `PUT /api/students/{id}/photo`
+- **THEN** el sistema responde `204`, guarda el archivo con nombre único en el almacenamiento de fotos de alumnos y la respuesta del alumno expone `photo` como `/api/students/{id}/photo`
+
+#### Scenario: Reemplazo de foto
+- **WHEN** un alumno que ya tiene foto recibe una nueva subida válida
+- **THEN** el sistema guarda la nueva foto y elimina el archivo anterior
+
+#### Scenario: Tipo o tamaño no permitido
+- **WHEN** se sube un archivo que no es una imagen permitida o supera el tamaño máximo de foto
+- **THEN** el sistema responde `400` y no guarda archivo ni modifica la foto del alumno
+
+#### Scenario: Descarga de foto
+- **WHEN** un monitor autenticado descarga la foto de un alumno que la tiene
+- **THEN** el sistema responde `200` con el binario y su tipo de contenido
+
+#### Scenario: Alumno inexistente o sin foto
+- **WHEN** se descarga, elimina o sube foto para un alumno inexistente, o se descarga o elimina una foto inexistente
+- **THEN** el sistema responde `404`
+
+#### Scenario: Borrado de foto
+- **WHEN** un monitor autenticado elimina la foto existente de un alumno
+- **THEN** el sistema responde `204`, elimina el archivo del almacenamiento y deja `photo` en `null`

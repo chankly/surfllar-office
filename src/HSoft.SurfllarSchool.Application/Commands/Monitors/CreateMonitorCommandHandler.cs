@@ -39,7 +39,7 @@ namespace HSoft.SurfllarSchool.Application.Commands.Monitors
                 Guid.NewGuid(),
                 data.Name,
                 email,
-                data.Photo,
+                null,
                 data.Phone,
                 DateTime.UtcNow,
                 createdByMonitorId);

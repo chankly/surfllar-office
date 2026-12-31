@@ -15,7 +15,7 @@ RUN dotnet publish src/HSoft.SurfllarSchool.Api/HSoft.SurfllarSchool.Api.csproj 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
-RUN mkdir -p /app/storage/attachments && chown -R $APP_UID:$APP_UID /app/storage
+RUN mkdir -p /app/storage/attachments /app/storage/monitors /app/storage/students && chown -R $APP_UID:$APP_UID /app/storage
 
 COPY --from=build --chown=$APP_UID:$APP_UID /app/publish ./
 

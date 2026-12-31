@@ -36,6 +36,11 @@ namespace HSoft.SurfllarSchool.Domain.Entities.Monitors
             };
         }
 
+        public void SetPhoto(string? photo)
+        {
+            Photo = NormalizeOptional(photo);
+        }
+
         public void MarkAsDeleted(Guid deletedByMonitorId, DateTime deletedAtUtc)
         {
             if (DeletedAt is not null)

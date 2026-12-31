@@ -45,17 +45,20 @@ namespace HSoft.SurfllarSchool.Domain.Entities.Students
         public void Update(
             string name,
             string? surnames,
-            string? photo,
             string email,
             DateOnly birthDate,
             string? phone)
         {
             Name = name.Trim();
             Surnames = NormalizeOptional(surnames);
-            Photo = NormalizeOptional(photo);
             Email = NormalizeEmail(email);
             BirthDate = birthDate;
             Phone = NormalizeOptional(phone);
+        }
+
+        public void SetPhoto(string? photo)
+        {
+            Photo = NormalizeOptional(photo);
         }
 
         public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();

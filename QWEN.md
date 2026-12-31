@@ -41,8 +41,8 @@ El código actual de dominio/API (`Match`, `MatchReferee`, `MatchesController`, 
 
 ## Dominio (nombres en código)
 
-- `Monitor` — `Id` compartido con `ApplicationUser` (`IdentityUser<Guid>`). Campos: `Name`, `Email` (único), `Photo`, `Phone`, `CreatedAt`, `CreatedByMonitorId`, `DeletedAt`, `DeletedByMonitorId` (borrado lógico). La contraseña la gestiona Identity.
-- `Student` — `Name`, `Surnames`, `Photo`, `Email` (único), `BirthDate`, `Phone`, `CreatedAt`, `Enrollments`. Sin borrado en v1.
+- `Monitor` — `Id` compartido con `ApplicationUser` (`IdentityUser<Guid>`). Campos: `Name`, `Email` (único), `Photo` (nombre del archivo en `storage/monitors`), `Phone`, `CreatedAt`, `CreatedByMonitorId`, `DeletedAt`, `DeletedByMonitorId` (borrado lógico). La contraseña la gestiona Identity.
+- `Student` — `Name`, `Surnames`, `Photo` (nombre del archivo en `storage/students`), `Email` (único), `BirthDate`, `Phone`, `CreatedAt`, `Enrollments`. Sin borrado en v1.
 - `SurfClass` — `ScheduledAt` (UTC), `Spot` (texto libre; **no** usar `Beach`), `MonitorId`, `CreatedAt`, `CreatedByMonitorId`, `DeletedAt`, `DeletedByMonitorId`, `Enrollments`.
 - `Enrollment` — `SurfClassId`, `StudentId`, `Status` (`EnrollmentStatus`), `Comment`, `Attachments`. Estados: `Reserved`, `CompletedAndPaid`, `CompletedPendingPayment`, `PaidPendingCompletion`, `Cancelled`. Cambio libre de estado.
 - `Attachment` — metadatos en BD; binario en disco local vía `IFileStorage` (fotos y vídeos con tipo/tamaño configurables).
@@ -56,6 +56,7 @@ Reglas clave:
 - Borrar clase se bloquea si existe cualquier `Enrollment` asociado, **incluida `Cancelled`**.
 - No se puede repetir `Enrollment` para la misma clase y alumno.
 - Listados paginados (`page` 1-based, `pageSize` 20 por defecto/máx. 100); filtros de texto por coincidencia parcial case-insensitive. Listado de clases: filtros `from`/`to` por días UTC completos, `spot`, `monitorId`, `includeDeleted` (false por defecto).
+- Fotos de monitores y alumnos: `PUT`/`GET`/`DELETE` en `/api/monitors/{id}/photo` y `/api/students/{id}/photo`; solo imágenes configuradas; nombre de archivo único `Guid`+extensión; reemplazar borra la anterior; las respuestas exponen `photo` como URL del endpoint o `null`.
 
 ## Autenticación
 
@@ -69,7 +70,7 @@ Reglas clave:
 - Cadena de conexión: `ConnectionStrings:MyCompany` (SQL Server).
 - Primer monitor (seed): `Seed:FirstMonitor:Name`, `Seed:FirstMonitor:Email`, `Seed:FirstMonitor:Password` (y `Phone` opcional). Aportarlos por user secrets o variables de entorno; nunca en `appsettings.json`.
 - Al arrancar, la API aplica las migraciones pendientes y, si no hay monitores, ejecuta el seed.
-- Adjuntos: sección `Storage` (`AttachmentsPath`, `MaxFileSizeBytes`, `AllowedContentTypes`); los binarios se guardan en disco local fuera de `wwwroot`.
+- Archivos: sección `Storage` (`AttachmentsPath`, `MonitorsPhotosPath`, `StudentsPhotosPath`, `MaxFileSizeBytes`, `MaxPhotoSizeBytes`, `AllowedContentTypes`, `AllowedPhotoContentTypes`); los binarios se guardan en disco local fuera de `wwwroot` vía `IFileStorage` con áreas (`Attachments`, `MonitorPhotos`, `StudentPhotos`).
 - Autenticación: `POST /identity/login` y `POST /identity/refresh`; el resto de `/identity/*` responde `404`.
 - `Directory.Build.props` desactiva SourceLink porque el repo usa hashes SHA-256.
 
@@ -77,7 +78,7 @@ Reglas clave:
 
 - Copiar `.env.example` a `.env` y completar `SQLSERVER_PASSWORD` y las credenciales `FIRST_MONITOR_*` (el login usa `FIRST_MONITOR_EMAIL` como usuario).
 - `docker compose up --build` arranca SQL Server 2022 y la API; la API queda en `http://localhost:5094` y SQL Server en `localhost:1433`.
-- El compose monta `attachments-data` en `/app/storage/attachments` (vía `Storage__AttachmentsPath`) y `sqlserver-data` en `/var/opt/mssql`.
+- El compose monta `attachments-data` en `/app/storage/attachments`, `monitors-photos-data` en `/app/storage/monitors`, `students-photos-data` en `/app/storage/students` (vía `Storage__*Path`) y `sqlserver-data` en `/var/opt/mssql`.
 - El seed del primer monitor se pasa como `Seed__FirstMonitor__Name/Email/Password` y solo se crea si no existe ningún monitor.
 - `.env` está ignorado por git; Dockerfile multi-stage en la raíz y `.dockerignore` excluyen artefactos de build y ficheros locales.
 

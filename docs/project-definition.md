@@ -62,7 +62,7 @@ Todas las entidades tienen identificador `Id` de tipo `Guid`. Las entidades de d
 | Nombre | `Name` | `string` | Sí | |
 | Email | `Email` | `string` | Sí | Único en el sistema (case-insensitive) |
 | Password | — | — | Sí (en el alta) | Gestionada por Identity; `Monitor` no almacena contraseña |
-| Foto | `Photo` | `string?` | No | URL o ruta relativa a la foto |
+| Foto | `Photo` | `string?` | No | Nombre del archivo almacenado en `/app/storage/monitors`; las respuestas exponen la URL `/api/monitors/{id}/photo` o `null` |
 | Teléfono | `Phone` | `string?` | No | |
 | Fecha de alta | `CreatedAt` | `DateTime` (UTC) | Sí, sistema | |
 | Monitor que dio de alta | `CreatedByMonitorId` | `Guid?` | Sí, sistema | `null` para el monitor creado por seed del sistema |
@@ -82,7 +82,7 @@ Reglas:
 | Id | `Id` | `Guid` | Sí | |
 | Nombre | `Name` | `string` | Sí | |
 | Apellidos | `Surnames` | `string?` | No | |
-| Foto | `Photo` | `string?` | No | |
+| Foto | `Photo` | `string?` | No | Nombre del archivo almacenado en `/app/storage/students`; las respuestas exponen la URL `/api/students/{id}/photo` o `null` |
 | Email | `Email` | `string` | Sí | Único en el sistema (case-insensitive) |
 | Fecha de nacimiento | `BirthDate` | `DateOnly` | Sí | |
 | Teléfono | `Phone` | `string?` | No | |
@@ -182,13 +182,19 @@ Reglas:
 - **UC-AL-01 Alta de alumno**: crea un `Student`. Requeridos `Name`, `Email`, `BirthDate`. Si el email ya existe en el sistema, se rechaza. `CreatedAt` se asigna por el sistema.
 - **UC-AL-02 Listado de alumnos**: paginado; filtros opcionales por `email` y `name` (coincidencia parcial, case-insensitive).
 - **UC-AL-03 Consulta de alumno**: obtiene un alumno por `Id`; si no existe, `404`.
-- **UC-AL-04 Edición de alumno**: actualiza los datos del alumno (incluido email). El email sigue siendo obligatorio y único (excluyendo al propio alumno). Si no existe, `404`.
+- **UC-AL-04 Edición de alumno**: actualiza los datos del alumno (incluido email, sin tocar la foto). El email sigue siendo obligatorio y único (excluyendo al propio alumno). Si no existe, `404`.
+- **UC-AL-05 Subir/reemplazar foto de alumno**: `PUT /api/students/{id}/photo` con `multipart/form-data` (campo `file`). Solo admite imágenes permitidas dentro del tamaño máximo configurado; guarda el archivo con nombre único (`Guid` + extensión) en el área de fotos de alumnos (`Storage:StudentsPhotosPath`, `/app/storage/students` en Docker). Si ya existía foto, elimina el archivo anterior tras persistir el nuevo. Responde `204`; `400` si tipo/tamaño no es válido; `404` si el alumno no existe.
+- **UC-AL-06 Descargar foto de alumno**: `GET /api/students/{id}/photo` devuelve el binario con su `Content-Type`; `404` si el alumno no existe o no tiene foto.
+- **UC-AL-07 Eliminar foto de alumno**: `DELETE /api/students/{id}/photo` elimina el archivo, deja `Photo = null` y responde `204`; `404` si el alumno no existe o no tiene foto.
 
 ### 5.3 Monitores
 
-- **UC-MO-01 Alta de monitor**: un monitor autenticado crea otro monitor. Requeridos `Name`, `Email`, `Password`; opcionales `Photo`, `Phone`. Si el email ya existe, se rechaza. Se crean el usuario de Identity y el `Monitor` con el mismo `Id` de forma atómica; `CreatedAt` y `CreatedByMonitorId` se asignan por el sistema.
+- **UC-MO-01 Alta de monitor**: un monitor autenticado crea otro monitor. Requeridos `Name`, `Email`, `Password`; opcional `Phone`. Si el email ya existe, se rechaza. Se crean el usuario de Identity y el `Monitor` con el mismo `Id` de forma atómica; `CreatedAt` y `CreatedByMonitorId` se asignan por el sistema.
 - **UC-MO-02 Listado de monitores**: paginado; filtros opcionales por `email` y `name` (coincidencia parcial, case-insensitive). Excluye monitores eliminados.
 - **UC-MO-03 Eliminación de monitor**: marca el monitor como eliminado (`DeletedAt`, `DeletedByMonitorId`). Se bloquea si el monitor tiene alguna clase asignada **no eliminada** con `ScheduledAt + 3 horas >= ahora`. Si se permite, además se inhabilita su acceso a la API. No se permite eliminar un monitor ya eliminado.
+- **UC-MO-04 Subir/reemplazar foto de monitor**: `PUT /api/monitors/{id}/photo` con `multipart/form-data` (campo `file`). Solo admite imágenes permitidas dentro del tamaño máximo configurado; guarda el archivo con nombre único (`Guid` + extensión) en el área de fotos de monitores (`Storage:MonitorsPhotosPath`, `/app/storage/monitors` en Docker). Si ya existía foto, elimina el archivo anterior tras persistir el nuevo. Responde `204`; `400` si tipo/tamaño no es válido; `404` si el monitor no existe o está eliminado.
+- **UC-MO-05 Descargar foto de monitor**: `GET /api/monitors/{id}/photo` devuelve el binario con su `Content-Type`; `404` si el monitor no existe, está eliminado o no tiene foto.
+- **UC-MO-06 Eliminar foto de monitor**: `DELETE /api/monitors/{id}/photo` elimina el archivo, deja `Photo = null` y responde `204`; `404` si el monitor no existe, está eliminado o no tiene foto. La foto de un monitor eliminado lógicamente se conserva en disco.
 
 ### 5.4 Clases
 
@@ -224,6 +230,7 @@ Decisiones confirmadas con el propietario:
 - Borrado de clase: cualquier `Enrollment` (incluida `Cancelled`) bloquea.
 - `Enrollment`: cambio libre de estado, comentario y adjuntos en v1.
 - Adjuntos en disco local con abstracción `IFileStorage`.
+- Fotos de perfil de monitores y alumnos como archivos en disco con nombre único (`Guid` + extensión) por área (`monitors`/`students`), subidos vía `PUT /api/{...}/{id}/photo`, descargados vía `GET` y eliminados vía `DELETE`; en BD `Photo` guarda solo el nombre del archivo y la API expone la URL del endpoint. Se reutilizan `IFileStorage` (por área) y los límites/tipos configurables de `StorageOptions`.
 - Alumnos: alta, listado, consulta y edición; sin borrado.
 - Listados paginados y filtros por coincidencia parcial.
 - Alta de monitor autenticada (registro público deshabilitado) + seed del primer monitor.

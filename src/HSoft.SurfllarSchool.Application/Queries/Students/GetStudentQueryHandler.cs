@@ -25,7 +25,7 @@ namespace HSoft.SurfllarSchool.Application.Queries.Students
                 student.Id,
                 student.Name,
                 student.Surnames,
-                student.Photo,
+                MapPhoto(student.Id, student.Photo),
                 student.Email,
                 student.BirthDate,
                 student.Phone,
@@ -33,5 +33,8 @@ namespace HSoft.SurfllarSchool.Application.Queries.Students
 
             return Result.Success<StudentResponse, AppError>(response);
         }
+
+        private static string? MapPhoto(Guid studentId, string? photo) =>
+            photo is null ? null : $"/api/students/{studentId}/photo";
     }
 }
