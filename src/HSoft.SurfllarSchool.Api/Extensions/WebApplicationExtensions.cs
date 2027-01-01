@@ -28,6 +28,7 @@ namespace HSoft.SurfllarSchool.Api.Extensions
             });
             app.UseHttpsRedirection();
             app.UseRouting();
+            app.UseCors("Frontend");
 
             app.Use(async (context, next) =>
             {

@@ -30,6 +30,22 @@ namespace HSoft.SurfllarSchool.Api.Controllers
         }
 
         /// <summary>
+        /// Gets a non-deleted surf class by its identifier.
+        /// </summary>
+        [HttpGet("{id:guid}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
+        {
+            var result = await _mediator.Send(new GetClassQuery(id), cancellationToken);
+
+            if (result.IsFailure)
+                return ProblemFrom(result.Error);
+
+            return Ok(result.Value);
+        }
+
+        /// <summary>
         /// Lists surf classes with optional date range, spot, monitor and deleted filters.
         /// </summary>
         [HttpGet]

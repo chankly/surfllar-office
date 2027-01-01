@@ -192,6 +192,7 @@ Todas las rutas de negocio van bajo `/api` y requieren bearer token. Convención
 | Método y ruta | Descripción |
 |---|---|
 | `POST /api/classes` | Alta de clase |
+| `GET /api/classes/{id}` | Consulta de una clase no eliminada |
 | `GET /api/classes?from=&to=&spot=&monitorId=&includeDeleted=&page=&pageSize=` | Listado paginado con filtros |
 | `DELETE /api/classes/{id}` | Borrado lógico (bloqueado con `409` si tiene reservas) |
 
@@ -258,3 +259,15 @@ Códigos de error relevantes: `400` validación/regla de negocio, `401` sin toke
   - `sqlserver` (`mcr.microsoft.com/mssql/server:2022-latest`) con healthcheck, puerto `1433` y volumen `sqlserver-data` en `/var/opt/mssql`.
   - `api` construida desde el `Dockerfile`, dependiente de `sqlserver` sano, puerto `5094:8080`, variable `ConnectionStrings__MyCompany`, variables `Storage__AttachmentsPath=/app/storage/attachments`, `Storage__MonitorsPhotosPath=/app/storage/monitors` y `Storage__StudentsPhotosPath=/app/storage/students`, volúmenes `attachments-data`, `monitors-photos-data` y `students-photos-data` montados en esas rutas y variables `Seed__FirstMonitor__Name/Email/Password` (y `Phone` opcional).
 - Las credenciales (`SQLSERVER_PASSWORD`, `FIRST_MONITOR_*`) se leen de un `.env` local ignorado por git a partir de `.env.example`; no se versionan contraseñas. El email del primer monitor actúa como usuario de login; la validación de seed existente sigue exigiendo también `Name`.
+
+## 12. Aplicación web (Blazor WebAssembly)
+
+- Proyecto `src/HSoft.SurfllarSchool.Web` (`Microsoft.NET.Sdk.BlazorWebAssembly`, `net10.0`), añadido a la solución, con perfil de desarrollo `http://localhost:5095`. La URL base de la API se configura en `wwwroot/appsettings.json` (`ApiBaseUrl`, por defecto `http://localhost:5094`).
+- **Estilos**: Tailwind CSS v4 mediante `package.json`/`package-lock.json` (`tailwindcss` + `@tailwindcss/cli`), entrada `Styles/app.css` y salida generada `wwwroot/css/app.css` (ignorada por git). Un target MSBuild `BuildTailwindCss` ejecuta `npm ci`/`npm install` si falta `node_modules` y `npm run css:build` antes de cada `Build`; en desarrollo se puede usar `npm run css:watch`.
+- **Autenticación**: `AuthService` llama a `POST /identity/login` y `POST /identity/refresh` mediante un `HttpClient` sin handler de autenticación; `TokenStore` guarda access token, refresh token y email en `localStorage` a través de `wwwroot/js/app.js`. `MonitorAuthenticationStateProvider` expone el estado a `AuthorizeRouteView`; `AuthTokenHandler` añade `Authorization: Bearer` a las llamadas del `ApiClient` y, ante un `401`, renueva el token y reintenta una vez; si falla, limpia la sesión y redirige a `/login`. La aplicación no expone registro ni recuperación de contraseña.
+- **Rutas y pantallas**: `/login` (layout vacío, `[AllowAnonymous]`), `/` redirige a `/classes`, `/classes` (listado filtrable y paginado, alta y baja), `/classes/{id}` (datos de la clase, reservas con alta de alumno, estado, comentario y adjuntos), `/students` (listado, alta, edición y foto) y `/monitors` (listado, alta, baja y foto). La UI está en español y el código en inglés.
+- **Layout adaptativo**: `MainLayout` con barra lateral fija en escritorio (`lg:`), cabecera con botón de menú y panel deslizante con overlay en móvil, además de cierre de sesión. Componentes reutilizables: `Alert`, `Modal`, `Pagination`, `PhotoAvatar`, `PhotoDialog`, `RedirectToLogin`.
+- **Archivos autenticados**: las fotos se descargan con `ApiClient.GetPhotoAsync` y se muestran como data URL; los adjuntos se descargan con `ApiClient.DownloadAttachmentAsync` y se guardan en cliente mediante `surfllar.downloadBase64`.
+- **CORS**: `CorsOptions` (`Cors:AllowedOrigins`) dentro de `ApplicationOptions`; la API registra la política `Frontend` con `WithOrigins(...).AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("Content-Disposition")` y `app.UseCors("Frontend")` antes de autenticación. En Development se permiten `http://localhost:5095` y `https://localhost:7095`.
+- **Errores**: `ApiClient` traduce `ProblemDetails` a `ApiException` con mensaje y errores de validación; las páginas muestran los errores en formularios y avisos.
+- **Ejecución**: `dotnet run --project src\HSoft.SurfllarSchool.Web` con la API en marcha; la compilación del proyecto Web genera el CSS de Tailwind automáticamente.

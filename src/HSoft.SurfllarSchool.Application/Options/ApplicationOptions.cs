@@ -4,5 +4,6 @@
     {
         public StorageOptions StorageOptions { get; set; } = new();
         public SeedOptions SeedOptions { get; set; } = new();
+        public CorsOptions CorsOptions { get; set; } = new();
     }
 }

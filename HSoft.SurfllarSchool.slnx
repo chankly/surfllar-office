@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HSoft.SurfllarSchool.Web/HSoft.SurfllarSchool.Web.csproj" />
+  </Folder>
   <Project Path="src/HSoft.SurfllarSchool.Api/HSoft.SurfllarSchool.Api.csproj" />
   <Project Path="src/HSoft.SurfllarSchool.Application/HSoft.SurfllarSchool.Application.csproj" />
   <Project Path="src/HSoft.SurfllarSchool.Domain/HSoft.SurfllarSchool.Domain.csproj" />

@@ -1,0 +1,24 @@
+@if (TotalCount > 0)
+{
+    var totalPages = Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+    var start = (Page - 1) * PageSize + 1;
+    var end = Math.Min(Page * PageSize, TotalCount);
+
+    <div class="mt-4 flex flex-col items-center justify-between gap-2 text-sm text-slate-600 sm:flex-row">
+        <span>Mostrando @start–@end de @TotalCount</span>
+        <div class="flex items-center gap-2">
+            <button type="button" disabled="@(Page <= 1)" class="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50" @onclick="() => GoAsync(Page - 1)">Anterior</button>
+            <span>Página @Page de @totalPages</span>
+            <button type="button" disabled="@(Page >= totalPages)" class="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50" @onclick="() => GoAsync(Page + 1)">Siguiente</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Page { get; set; }
+    [Parameter] public int PageSize { get; set; }
+    [Parameter] public int TotalCount { get; set; }
+    [Parameter] public EventCallback<int> OnPageChanged { get; set; }
+
+    private Task GoAsync(int page) => OnPageChanged.InvokeAsync(page);
+}

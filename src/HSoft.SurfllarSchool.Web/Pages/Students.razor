@@ -1,0 +1,330 @@
+@page "/students"
+@attribute [Authorize]
+@inject ApiClient ApiClient
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Alumnos · Surfllar School</PageTitle>
+
+<div class="space-y-6">
+    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Alumnos</h1>
+            <p class="mt-1 text-sm text-slate-500">Gestión de los alumnos de la escuela.</p>
+        </div>
+        <button type="button" class="inline-flex items-center justify-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-700" @onclick="OpenCreate">Nuevo alumno</button>
+    </div>
+
+    <Alert Message="@_error" />
+    <Alert Message="@_success" IsError="false" />
+
+    <form class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" @onsubmit="SearchAsync">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <input type="text" placeholder="Nombre" @bind="_filterName" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            <input type="text" placeholder="Email" @bind="_filterEmail" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            <div class="flex gap-2">
+                <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Filtrar</button>
+                <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="ClearFiltersAsync">Limpiar</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+                <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th class="px-4 py-3">Foto</th>
+                        <th class="px-4 py-3">Nombre</th>
+                        <th class="px-4 py-3">Email</th>
+                        <th class="px-4 py-3">Nacimiento</th>
+                        <th class="px-4 py-3">Teléfono</th>
+                        <th class="px-4 py-3 text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @if (_loading)
+                    {
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Cargando alumnos...</td></tr>
+                    }
+                    else if (_students.Count == 0)
+                    {
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No hay alumnos que mostrar.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var student in _students)
+                        {
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3">
+                                    <PhotoAvatar PhotoUrl="@student.Photo" Name="@student.Name" />
+                                </td>
+                                <td class="px-4 py-3">
+                                    <p class="font-medium text-slate-900">@student.Name @student.Surnames</p>
+                                </td>
+                                <td class="px-4 py-3 text-slate-600">@student.Email</td>
+                                <td class="px-4 py-3 text-slate-600">@student.BirthDate.ToString("dd/MM/yyyy")</td>
+                                <td class="px-4 py-3 text-slate-600">@student.Phone</td>
+                                <td class="px-4 py-3">
+                                    <div class="flex justify-end gap-2">
+                                        <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50" @onclick="() => OpenEdit(student)">Editar</button>
+                                        <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50" @onclick="() => OpenPhoto(student)">Foto</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <Pagination Page="_page" PageSize="_pageSize" TotalCount="_totalCount" OnPageChanged="LoadAsync" />
+</div>
+
+<Modal Visible="_showForm" Title="@(_editingId is null ? "Nuevo alumno" : "Editar alumno")" OnClose="CloseForm">
+    <EditForm Model="this" OnValidSubmit="SaveStudentAsync">
+        <div class="space-y-4">
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Nombre</label>
+                <InputText @bind-Value="_formName" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Apellidos</label>
+                <InputText @bind-Value="_formSurnames" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
+                <InputText type="email" @bind-Value="_formEmail" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Fecha de nacimiento</label>
+                    <InputText type="date" @bind-Value="_formBirthDate" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Teléfono</label>
+                    <InputText @bind-Value="_formPhone" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                </div>
+            </div>
+
+            <Alert Message="@_formError" />
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="CloseForm">Cancelar</button>
+                <button type="submit" disabled="@_saving" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">@(_saving ? "Guardando..." : "Guardar")</button>
+            </div>
+        </div>
+    </EditForm>
+</Modal>
+
+<PhotoDialog Visible="_showPhoto"
+             Title="Foto del alumno"
+             PhotoUrl="@_photoTarget?.Photo"
+             Name="@(_photoTarget is null ? string.Empty : $"{_photoTarget.Name} {_photoTarget.Surnames}")"
+             ErrorMessage="@_photoError"
+             Busy="@_photoBusy"
+             OnClose="ClosePhoto"
+             OnUpload="UploadPhotoAsync"
+             OnDelete="DeletePhotoAsync" />
+
+@code {
+    private List<StudentDto> _students = [];
+    private int _page = 1;
+    private const int _pageSize = 20;
+    private int _totalCount;
+    private bool _loading;
+
+    private string? _filterName;
+    private string? _filterEmail;
+
+    private string? _error;
+    private string? _success;
+
+    private bool _showForm;
+    private bool _saving;
+    private Guid? _editingId;
+    private string? _formError;
+    private string _formName = string.Empty;
+    private string _formSurnames = string.Empty;
+    private string _formEmail = string.Empty;
+    private string _formBirthDate = string.Empty;
+    private string _formPhone = string.Empty;
+
+    private bool _showPhoto;
+    private bool _photoBusy;
+    private string? _photoError;
+    private StudentDto? _photoTarget;
+
+    protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    private async Task LoadAsync(int page)
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            var response = await ApiClient.GetStudentsAsync(_filterEmail, _filterName, page, _pageSize);
+            _students = response.Items;
+            _page = response.Page;
+            _totalCount = response.TotalCount;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task SearchAsync()
+    {
+        _success = null;
+        return LoadAsync(1);
+    }
+
+    private Task ClearFiltersAsync()
+    {
+        _filterName = null;
+        _filterEmail = null;
+        _success = null;
+        return LoadAsync(1);
+    }
+
+    private void OpenCreate()
+    {
+        _editingId = null;
+        _formName = string.Empty;
+        _formSurnames = string.Empty;
+        _formEmail = string.Empty;
+        _formBirthDate = string.Empty;
+        _formPhone = string.Empty;
+        _formError = null;
+        _showForm = true;
+    }
+
+    private void OpenEdit(StudentDto student)
+    {
+        _editingId = student.Id;
+        _formName = student.Name;
+        _formSurnames = student.Surnames ?? string.Empty;
+        _formEmail = student.Email;
+        _formBirthDate = student.BirthDate.ToString("yyyy-MM-dd");
+        _formPhone = student.Phone ?? string.Empty;
+        _formError = null;
+        _showForm = true;
+    }
+
+    private void CloseForm()
+    {
+        _showForm = false;
+        _formError = null;
+    }
+
+    private async Task SaveStudentAsync()
+    {
+        _formError = null;
+        _error = null;
+        _success = null;
+
+        if (string.IsNullOrWhiteSpace(_formName) || string.IsNullOrWhiteSpace(_formEmail) || !DateOnly.TryParse(_formBirthDate, out var birthDate))
+        {
+            _formError = "Nombre, email y fecha de nacimiento son obligatorios.";
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var surnames = string.IsNullOrWhiteSpace(_formSurnames) ? null : _formSurnames.Trim();
+            var phone = string.IsNullOrWhiteSpace(_formPhone) ? null : _formPhone.Trim();
+
+            if (_editingId is null)
+            {
+                await ApiClient.CreateStudentAsync(new CreateStudentRequest(_formName.Trim(), surnames, _formEmail.Trim(), birthDate, phone));
+                _success = "Alumno creado.";
+                _showForm = false;
+                await LoadAsync(1);
+            }
+            else
+            {
+                await ApiClient.UpdateStudentAsync(_editingId.Value, new UpdateStudentRequest(_formName.Trim(), surnames, _formEmail.Trim(), birthDate, phone));
+                _success = "Alumno actualizado.";
+                _showForm = false;
+                await LoadAsync(_page);
+            }
+        }
+        catch (ApiException ex)
+        {
+            _formError = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void OpenPhoto(StudentDto student)
+    {
+        _photoTarget = student;
+        _photoError = null;
+        _showPhoto = true;
+    }
+
+    private void ClosePhoto()
+    {
+        _showPhoto = false;
+        _photoTarget = null;
+        _photoError = null;
+    }
+
+    private async Task UploadPhotoAsync(IBrowserFile file)
+    {
+        if (_photoTarget is null)
+            return;
+
+        _photoBusy = true;
+        _photoError = null;
+        _success = null;
+        try
+        {
+            await ApiClient.UploadStudentPhotoAsync(_photoTarget.Id, file);
+            await LoadAsync(_page);
+            _photoTarget = _students.FirstOrDefault(s => s.Id == _photoTarget.Id) ?? _photoTarget;
+            _success = "Foto actualizada.";
+        }
+        catch (Exception ex) when (ex is ApiException or IOException)
+        {
+            _photoError = ex.Message;
+        }
+        finally
+        {
+            _photoBusy = false;
+        }
+    }
+
+    private async Task DeletePhotoAsync()
+    {
+        if (_photoTarget is null)
+            return;
+
+        _photoBusy = true;
+        _photoError = null;
+        try
+        {
+            await ApiClient.DeleteStudentPhotoAsync(_photoTarget.Id);
+            await LoadAsync(_page);
+            _photoTarget = _students.FirstOrDefault(s => s.Id == _photoTarget.Id) ?? _photoTarget;
+            _success = "Foto eliminada.";
+        }
+        catch (ApiException ex)
+        {
+            _photoError = ex.Message;
+        }
+        finally
+        {
+            _photoBusy = false;
+        }
+    }
+}
