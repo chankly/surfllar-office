@@ -256,11 +256,21 @@
         _error = null;
         _success = null;
 
-        if (!DateTime.TryParseExact(_createScheduledAt, "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var localDateTime)
-            || string.IsNullOrWhiteSpace(_createSpot)
-            || !Guid.TryParse(_createMonitorId, out var monitorId))
+        if (!DateTime.TryParse(_createScheduledAt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var localDateTime))
         {
-            _formError = "Fecha y hora, spot y monitor son obligatorios.";
+            _formError = "La fecha y hora no es válida.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_createSpot))
+        {
+            _formError = "El spot es obligatorio.";
+            return;
+        }
+
+        if (!Guid.TryParse(_createMonitorId, out var monitorId))
+        {
+            _formError = "Selecciona un monitor válido.";
             return;
         }
 

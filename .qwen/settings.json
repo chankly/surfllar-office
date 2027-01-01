@@ -22,7 +22,9 @@
       "Bash(docker compose version)",
       "Bash(node *)",
       "Bash(npm *)",
-      "Bash(\"c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe\" *)"
+      "Bash(\"c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe\" *)",
+      "Bash(type *)",
+      "Bash(git restore *)"
     ]
   },
   "$version": 4
