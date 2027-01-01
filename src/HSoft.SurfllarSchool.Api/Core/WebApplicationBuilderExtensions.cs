@@ -25,6 +25,7 @@ namespace HSoft.SurfllarSchool.Api.Core
             builder.Services.AddConfiguredOptions(builder.Configuration);
             builder.Services.AddConfiguredControllers(builder.Configuration);
             builder.Services.AddIdentityAuthentication(builder.Configuration);
+            builder.Services.AddConfiguredCors(builder.Configuration);
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
             builder.Services.AddProblemDetails();
 

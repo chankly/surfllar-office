@@ -1,0 +1,121 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+
+<div class="min-h-screen bg-slate-100">
+    <header class="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
+        <button type="button" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100" @onclick="OpenSidebar" aria-label="Abrir menú">
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+        </button>
+        <span class="font-semibold text-slate-900">Surfllar School</span>
+        <button type="button" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100" @onclick="LogoutAsync" aria-label="Cerrar sesión">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12H3m0 0 4-4m-4 4 4 4M13 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+            </svg>
+        </button>
+    </header>
+
+    @if (_sidebarOpen)
+    {
+        <div class="fixed inset-0 z-30 bg-slate-900/50 lg:hidden" @onclick="CloseSidebar"></div>
+    }
+
+    <aside class="@(_sidebarOpen ? "translate-x-0" : "-translate-x-full") fixed inset-y-0 left-0 z-40 flex w-64 transform flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:translate-x-0">
+        <div class="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
+            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-600 text-base font-bold text-white">S</div>
+            <div>
+                <p class="text-sm font-bold text-slate-900">Surfllar School</p>
+                <p class="text-xs text-slate-500">Panel de monitores</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 space-y-1 px-3 py-4">
+            <a href="/classes" @onclick='() => NavigateToAsync("/classes")' @onclick:preventDefault="true" class="@NavClass("/classes")">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
+                </svg>
+                Clases
+            </a>
+            <a href="/students" @onclick='() => NavigateToAsync("/students")' @onclick:preventDefault="true" class="@NavClass("/students")">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0" />
+                </svg>
+                Alumnos
+            </a>
+            <a href="/monitors" @onclick='() => NavigateToAsync("/monitors")' @onclick:preventDefault="true" class="@NavClass("/monitors")">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3 4 7v5c0 4.4 3.4 8.4 8 9 4.6-.6 8-4.6 8-9V7l-8-4Z" />
+                </svg>
+                Monitores
+            </a>
+        </nav>
+
+        <div class="border-t border-slate-200 p-4">
+            <AuthorizeView>
+                <Authorized Context="auth">
+                    <p class="truncate text-sm font-medium text-slate-800">@auth.User.Identity?.Name</p>
+                </Authorized>
+            </AuthorizeView>
+            <button type="button" class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="LogoutAsync">
+                Cerrar sesión
+            </button>
+        </div>
+    </aside>
+
+    <div class="lg:pl-64">
+        <main class="px-4 pb-12 pt-20 sm:px-6 lg:px-8 lg:pt-8">
+            @Body
+        </main>
+    </div>
+</div>
+
+@code {
+    private bool _sidebarOpen;
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        _sidebarOpen = false;
+        StateHasChanged();
+    }
+
+    private void OpenSidebar() => _sidebarOpen = true;
+
+    private void CloseSidebar() => _sidebarOpen = false;
+
+    private Task NavigateToAsync(string path)
+    {
+        _sidebarOpen = false;
+        Navigation.NavigateTo(path);
+        return Task.CompletedTask;
+    }
+
+    private async Task LogoutAsync()
+    {
+        await AuthService.LogoutAsync();
+        Navigation.NavigateTo("/login", replace: true);
+    }
+
+    private string NavClass(string path)
+    {
+        var relative = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?')[0].Trim('/');
+        var active = relative.Equals(path, StringComparison.OrdinalIgnoreCase)
+            || relative.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase);
+
+        return active
+            ? "flex items-center gap-3 rounded-lg bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-700"
+            : "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900";
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

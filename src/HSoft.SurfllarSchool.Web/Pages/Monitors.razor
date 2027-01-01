@@ -1,0 +1,321 @@
+@page "/monitors"
+@inject ApiClient ApiClient
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Monitores · Surfllar School</PageTitle>
+
+<div class="space-y-6">
+    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Monitores</h1>
+            <p class="mt-1 text-sm text-slate-500">Gestión de los monitores de la escuela.</p>
+        </div>
+        <button type="button" class="inline-flex items-center justify-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-700" @onclick="OpenCreate">Nuevo monitor</button>
+    </div>
+
+    <Alert Message="@_error" />
+    <Alert Message="@_success" IsError="false" />
+
+    <form class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" @onsubmit="SearchAsync">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <input type="text" placeholder="Nombre" @bind="_filterName" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            <input type="text" placeholder="Email" @bind="_filterEmail" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            <div class="flex gap-2">
+                <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Filtrar</button>
+                <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="ClearFiltersAsync">Limpiar</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+                <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th class="px-4 py-3">Foto</th>
+                        <th class="px-4 py-3">Nombre</th>
+                        <th class="px-4 py-3">Email</th>
+                        <th class="px-4 py-3">Teléfono</th>
+                        <th class="px-4 py-3">Alta</th>
+                        <th class="px-4 py-3 text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @if (_loading)
+                    {
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Cargando monitores...</td></tr>
+                    }
+                    else if (_monitors.Count == 0)
+                    {
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No hay monitores que mostrar.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var monitor in _monitors)
+                        {
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3">
+                                    <PhotoAvatar PhotoUrl="@monitor.Photo" Name="@monitor.Name" />
+                                </td>
+                                <td class="px-4 py-3 font-medium text-slate-900">@monitor.Name</td>
+                                <td class="px-4 py-3 text-slate-600">@monitor.Email</td>
+                                <td class="px-4 py-3 text-slate-600">@monitor.Phone</td>
+                                <td class="px-4 py-3 text-slate-600">@monitor.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="px-4 py-3">
+                                    <div class="flex justify-end gap-2">
+                                        <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50" @onclick="() => OpenPhoto(monitor)">Foto</button>
+                                        <button type="button" class="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50" disabled="@_deletingId.Equals(monitor.Id)" @onclick="() => DeleteMonitorAsync(monitor)">Eliminar</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <Pagination Page="_page" PageSize="_pageSize" TotalCount="_totalCount" OnPageChanged="LoadAsync" />
+</div>
+
+<Modal Visible="_showForm" Title="Nuevo monitor" OnClose="CloseForm">
+    <EditForm Model="this" OnValidSubmit="CreateMonitorAsync">
+        <div class="space-y-4">
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Nombre</label>
+                <InputText @bind-Value="_formName" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
+                <InputText type="email" @bind-Value="_formEmail" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Contraseña</label>
+                <InputText type="password" @bind-Value="_formPassword" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                <p class="mt-1 text-xs text-slate-500">Mínimo 6 caracteres, con mayúscula, minúscula, número y símbolo.</p>
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Teléfono</label>
+                <InputText @bind-Value="_formPhone" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            </div>
+
+            <Alert Message="@_formError" />
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="CloseForm">Cancelar</button>
+                <button type="submit" disabled="@_saving" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">@(_saving ? "Guardando..." : "Guardar")</button>
+            </div>
+        </div>
+    </EditForm>
+</Modal>
+
+<PhotoDialog Visible="_showPhoto"
+             Title="Foto del monitor"
+             PhotoUrl="@_photoTarget?.Photo"
+             Name="@(_photoTarget?.Name ?? string.Empty)"
+             ErrorMessage="@_photoError"
+             Busy="@_photoBusy"
+             OnClose="ClosePhoto"
+             OnUpload="UploadPhotoAsync"
+             OnDelete="DeletePhotoAsync" />
+
+@code {
+    private List<MonitorDto> _monitors = [];
+    private int _page = 1;
+    private const int _pageSize = 20;
+    private int _totalCount;
+    private bool _loading;
+
+    private string? _filterName;
+    private string? _filterEmail;
+
+    private string? _error;
+    private string? _success;
+
+    private bool _showForm;
+    private bool _saving;
+    private string? _formError;
+    private string _formName = string.Empty;
+    private string _formEmail = string.Empty;
+    private string _formPassword = string.Empty;
+    private string _formPhone = string.Empty;
+
+    private Guid _deletingId;
+
+    private bool _showPhoto;
+    private bool _photoBusy;
+    private string? _photoError;
+    private MonitorDto? _photoTarget;
+
+    protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    private async Task LoadAsync(int page)
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            var response = await ApiClient.GetMonitorsAsync(_filterEmail, _filterName, page, _pageSize);
+            _monitors = response.Items;
+            _page = response.Page;
+            _totalCount = response.TotalCount;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task SearchAsync()
+    {
+        _success = null;
+        return LoadAsync(1);
+    }
+
+    private Task ClearFiltersAsync()
+    {
+        _filterName = null;
+        _filterEmail = null;
+        _success = null;
+        return LoadAsync(1);
+    }
+
+    private void OpenCreate()
+    {
+        _formName = string.Empty;
+        _formEmail = string.Empty;
+        _formPassword = string.Empty;
+        _formPhone = string.Empty;
+        _formError = null;
+        _showForm = true;
+    }
+
+    private void CloseForm()
+    {
+        _showForm = false;
+        _formError = null;
+    }
+
+    private async Task CreateMonitorAsync()
+    {
+        _formError = null;
+        _error = null;
+        _success = null;
+
+        if (string.IsNullOrWhiteSpace(_formName) || string.IsNullOrWhiteSpace(_formEmail) || string.IsNullOrWhiteSpace(_formPassword))
+        {
+            _formError = "Nombre, email y contraseña son obligatorios.";
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var phone = string.IsNullOrWhiteSpace(_formPhone) ? null : _formPhone.Trim();
+            await ApiClient.CreateMonitorAsync(new CreateMonitorRequest(_formName.Trim(), _formEmail.Trim(), _formPassword, phone));
+            _success = "Monitor creado.";
+            _showForm = false;
+            await LoadAsync(1);
+        }
+        catch (ApiException ex)
+        {
+            _formError = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task DeleteMonitorAsync(MonitorDto monitor)
+    {
+        var confirmed = await JsRuntime.InvokeAsync<bool>("surfllar.confirm", $"¿Eliminar al monitor {monitor.Name}?");
+        if (!confirmed)
+            return;
+
+        _deletingId = monitor.Id;
+        _error = null;
+        _success = null;
+        try
+        {
+            await ApiClient.DeleteMonitorAsync(monitor.Id);
+            _success = "Monitor eliminado.";
+            await LoadAsync(_page);
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _deletingId = Guid.Empty;
+        }
+    }
+
+    private void OpenPhoto(MonitorDto monitor)
+    {
+        _photoTarget = monitor;
+        _photoError = null;
+        _showPhoto = true;
+    }
+
+    private void ClosePhoto()
+    {
+        _showPhoto = false;
+        _photoTarget = null;
+        _photoError = null;
+    }
+
+    private async Task UploadPhotoAsync(IBrowserFile file)
+    {
+        if (_photoTarget is null)
+            return;
+
+        _photoBusy = true;
+        _photoError = null;
+        _success = null;
+        try
+        {
+            await ApiClient.UploadMonitorPhotoAsync(_photoTarget.Id, file);
+            await LoadAsync(_page);
+            _photoTarget = _monitors.FirstOrDefault(m => m.Id == _photoTarget.Id) ?? _photoTarget;
+            _success = "Foto actualizada.";
+        }
+        catch (Exception ex) when (ex is ApiException or IOException)
+        {
+            _photoError = ex.Message;
+        }
+        finally
+        {
+            _photoBusy = false;
+        }
+    }
+
+    private async Task DeletePhotoAsync()
+    {
+        if (_photoTarget is null)
+            return;
+
+        _photoBusy = true;
+        _photoError = null;
+        try
+        {
+            await ApiClient.DeleteMonitorPhotoAsync(_photoTarget.Id);
+            await LoadAsync(_page);
+            _photoTarget = _monitors.FirstOrDefault(m => m.Id == _photoTarget.Id) ?? _photoTarget;
+            _success = "Foto eliminada.";
+        }
+        catch (ApiException ex)
+        {
+            _photoError = ex.Message;
+        }
+        finally
+        {
+            _photoBusy = false;
+        }
+    }
+}

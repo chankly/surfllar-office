@@ -23,6 +23,7 @@ El servicio expone endpoints REST que consumirá un frontend posterior (aplicaci
 - Alta, listado y eliminación lógica de clases.
 - Gestión de la relación clase–alumno (`Enrollment`): reservar alumno en una clase, cambio libre de estado, comentario y adjuntos (fotos y vídeos).
 - Seed del primer monitor para poder arrancar el sistema.
+- Aplicación frontend Blazor WebAssembly con diseño adaptativo (Tailwind CSS) que exige login y ofrece las secciones Clases, Alumnos y Monitores, incluyendo reservas, adjuntos y fotos.
 
 ### 2.2 Fuera de alcance (v1)
 
@@ -33,7 +34,7 @@ El servicio expone endpoints REST que consumirá un frontend posterior (aplicaci
 - Catálogo gestionado de spots (el spot es texto libre).
 - Almacenamiento de adjuntos en la nube (se guarda en disco local).
 - Notificaciones, pagos reales o integración con pasarelas de pago (el estado de pago es manual).
-- Frontend (móvil o Blazor WASM).
+- Aplicación móvil nativa (el frontend v1 es Blazor WebAssembly).
 
 ## 3. Actores y acceso
 

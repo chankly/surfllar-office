@@ -1,0 +1,47 @@
+<Modal Visible="Visible" Title="@Title" OnClose="OnClose">
+    <div class="space-y-4">
+        <div class="flex justify-center">
+            <PhotoAvatar PhotoUrl="@PhotoUrl" Name="@Name" SizeClass="h-28 w-28 text-3xl" />
+        </div>
+
+        <Alert Message="@ErrorMessage" />
+
+        <div>
+            <label class="block text-sm font-medium text-slate-700">Subir foto</label>
+            <InputFile OnChange="HandleFileChangedAsync" disabled="@Busy" class="mt-1 block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-sky-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-sky-700 hover:file:bg-sky-100" accept="image/*" />
+            <p class="mt-1 text-xs text-slate-500">JPG, PNG, WebP o GIF. Máximo 10 MB.</p>
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2">
+            @if (!string.IsNullOrWhiteSpace(PhotoUrl))
+            {
+                <button type="button" disabled="@Busy" class="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50" @onclick="DeleteAsync">Eliminar foto</button>
+            }
+            <button type="button" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800" @onclick="CloseAsync">Cerrar</button>
+        </div>
+    </div>
+</Modal>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public string Title { get; set; } = "Foto";
+    [Parameter] public string? PhotoUrl { get; set; }
+    [Parameter] public string Name { get; set; } = string.Empty;
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<IBrowserFile> OnUpload { get; set; }
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    private async Task HandleFileChangedAsync(InputFileChangeEventArgs args)
+    {
+        if (args.FileCount == 0)
+            return;
+
+        await OnUpload.InvokeAsync(args.File);
+    }
+
+    private Task DeleteAsync() => OnDelete.InvokeAsync();
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

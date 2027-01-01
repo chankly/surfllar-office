@@ -10,24 +10,23 @@ Servicio Web API REST para una escuela de surf: gestión de monitores, alumnos, 
 
 - `docs/project-definition.md` — definición funcional: alcance, lenguaje ubicuo (ES→EN), modelo de dominio, casos de uso, reglas de negocio y supuestos.
 - `docs/architecture.md` — arquitectura técnica: capas, patrones, Identity API Endpoints, persistencia, endpoints previstos y decisiones.
-- `openspec/specs/<capacidad>/spec.md` — specs vivas: `autenticacion`, `monitores`, `alumnos`, `clases`, `clase-alumno`.
+- `openspec/specs/<capacidad>/spec.md` — specs vivas: `autenticacion`, `monitores`, `alumnos`, `clases`, `clase-alumno`, `web`.
 
 Al implementar o cambiar comportamiento, mantener docs y specs coherentes con el código.
 
 ## Stack y estructura
 
-Solución `HSoft.SurfllarSchool.slnx`, **.NET 10**, Clean Architecture en cuatro proyectos:
+Solución `HSoft.SurfllarSchool.slnx`, **.NET 10**, Clean Architecture en cuatro proyectos de backend más el frontend Blazor WebAssembly:
 
 | Proyecto | Responsabilidad |
 |---|---|
 | `src/HSoft.SurfllarSchool.Domain` | Entidades, enumeraciones, eventos de dominio y primitivas. Sin dependencias de infraestructura |
 | `src/HSoft.SurfllarSchool.Application` | Commands/Queries con Mediator, handlers, DTOs, validadores FluentValidation, interfaces de repositorios/servicios, behaviors |
 | `src/HSoft.SurfllarSchool.Persistence` | EF Core 10 + SQL Server, configuraciones, repositorios, Identity store, migraciones |
-| `src/HSoft.SurfllarSchool.Api` | Controllers, filtros, ProblemDetails, Swagger, autenticación/autorización y composición (Autofac) |
+| `src/HSoft.SurfllarSchool.Api` | Controllers, filtros, ProblemDetails, Swagger, CORS, autenticación/autorización y composición (Autofac) |
+| `src/HSoft.SurfllarSchool.Web` | Frontend Blazor WebAssembly standalone con Tailwind CSS v4 (build npm integrado en `dotnet build`) |
 
-Librerías principales ya presentes: `Mediator` (source generator) + `CSharpFunctionalExtensions` (`Result`), `FluentValidation`, `EF Core SqlServer` (DbContextPool con reintentos), `Autofac`, `Serilog`, `Swashbuckle`. No se usa AutoMapper.
-
-El código actual de dominio/API (`Match`, `MatchReferee`, `MatchesController`, etc.) es el ejemplo de la plantilla y se sustituirá por el dominio de la escuela de surf.
+Librerías principales ya presentes: `Mediator` (source generator) + `CSharpFunctionalExtensions` (`Result`), `FluentValidation`, `EF Core SqlServer` (DbContextPool con reintentos), `Autofac`, `Serilog`, `Swashbuckle`. No se usa AutoMapper. En el frontend: Blazor WebAssembly, `Microsoft.AspNetCore.Components.Authorization`, `Microsoft.Extensions.Http` y Tailwind CSS.
 
 ## Convenciones
 
@@ -73,6 +72,7 @@ Reglas clave:
 - Archivos: sección `Storage` (`AttachmentsPath`, `MonitorsPhotosPath`, `StudentsPhotosPath`, `MaxFileSizeBytes`, `MaxPhotoSizeBytes`, `AllowedContentTypes`, `AllowedPhotoContentTypes`); los binarios se guardan en disco local fuera de `wwwroot` vía `IFileStorage` con áreas (`Attachments`, `MonitorPhotos`, `StudentPhotos`).
 - Autenticación: `POST /identity/login` y `POST /identity/refresh`; el resto de `/identity/*` responde `404`.
 - `Directory.Build.props` desactiva SourceLink porque el repo usa hashes SHA-256.
+- Frontend: con la API levantada (Docker o F5), ejecutar `dotnet run --project src\HSoft.SurfllarSchool.Web` y abrir `http://localhost:5095`. La URL de la API se configura en `src\HSoft.SurfllarSchool.Web\wwwroot\appsettings.json` (`ApiBaseUrl`). CORS de la API en `Cors:AllowedOrigins` (en Development: `http://localhost:5095` y `https://localhost:7095`). El `dotnet build` del proyecto Web ejecuta `npm ci`/`npm run css:build` si faltan `node_modules` o el CSS.
 
 ## Docker
 
@@ -82,6 +82,14 @@ Reglas clave:
 - El seed del primer monitor se pasa como `Seed__FirstMonitor__Name/Email/Password` y solo se crea si no existe ningún monitor.
 - `.env` está ignorado por git; Dockerfile multi-stage en la raíz y `.dockerignore` excluyen artefactos de build y ficheros locales.
 
+## Frontend (Web)
+
+- `src/HSoft.SurfllarSchool.Web`: Blazor WASM standalone, interfaz en español y código en inglés.
+- Rutas: `/login` (layout vacío), `/classes`, `/classes/{id}`, `/students`, `/monitors`; redirección a `/login` sin sesión y logout desde el layout.
+- Sesión: access/refresh token en `localStorage` (`wwwroot/js/app.js`), `AuthTokenHandler` añade `Authorization: Bearer`, renueva con `POST /identity/refresh` ante `401` y reintenta una vez.
+- Fotos y adjuntos se descargan con `HttpClient` autenticado (fotos como data URL, adjuntos vía descarga base64 con JS).
+- Layout adaptativo con Tailwind CSS: barra lateral en escritorio y menú desplegable en móvil.
+
 ## Estado actual
 
-- Implementación inicial v1 completa: dominio, Application (CQRS + validadores), Persistence (EF Core + Identity + migración `InitialCreate`), Api (Identity API Endpoints, controllers, almacenamiento local, seed), Docker (`Dockerfile` + `docker-compose.yml`) y build correcto. Sin proyectos de test todavía.
+- Implementación inicial v1 completa: dominio, Application (CQRS + validadores), Persistence (EF Core + Identity + migración `InitialCreate`), Api (Identity API Endpoints, controllers, almacenamiento local, seed, CORS), frontend Blazor WebAssembly con Tailwind, Docker (`Dockerfile` + `docker-compose.yml`) y build correcto. Sin proyectos de test todavía.

@@ -60,7 +60,31 @@ namespace HSoft.SurfllarSchool.Api.Core
             {
                 configuration.GetSection(StorageOptions.SectionName).Bind(options.StorageOptions);
                 configuration.GetSection(SeedOptions.SectionName).Bind(options.SeedOptions);
+                configuration.GetSection(CorsOptions.SectionName).Bind(options.CorsOptions);
             });
+            return services;
+        }
+
+        public static IServiceCollection AddConfiguredCors(this IServiceCollection services, ConfigurationManager configuration)
+        {
+            var allowedOrigins = configuration
+                .GetSection(CorsOptions.SectionName)
+                .Get<CorsOptions>()?.AllowedOrigins ?? [];
+
+            services.AddCors(options =>
+            {
+                options.AddPolicy("Frontend", policy =>
+                {
+                    if (allowedOrigins.Length > 0)
+                    {
+                        policy.WithOrigins(allowedOrigins)
+                            .AllowAnyHeader()
+                            .AllowAnyMethod()
+                            .WithExposedHeaders("Content-Disposition");
+                    }
+                });
+            });
+
             return services;
         }
 

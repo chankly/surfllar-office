@@ -47,6 +47,17 @@ El sistema DEBE (MUST) devolver las clases paginadas y ordenadas por `ScheduledA
 - **WHEN** un monitor autenticado combina `spot` y `monitorId` con un rango de días
 - **THEN** el sistema devuelve solo las clases que cumplen todos los filtros
 
+### Requirement: Consulta de clase
+El sistema DEBE (MUST) devolver una clase no eliminada por su `Id` en `GET /api/classes/{id}` con sus datos básicos.
+
+#### Scenario: Clase existente
+- **WHEN** un monitor autenticado consulta una clase no eliminada por su `Id`
+- **THEN** el sistema responde `200` con los datos de la clase
+
+#### Scenario: Clase inexistente o eliminada
+- **WHEN** un monitor autenticado consulta una clase que no existe o está marcada como eliminada
+- **THEN** el sistema responde `404`
+
 ### Requirement: Eliminación lógica de clase
 Un monitor autenticado DEBE (MUST) poder marcar una clase como eliminada registrando `DeletedAt` y `DeletedByMonitorId`, solo si no existe ningún `Enrollment` asociado en cualquier estado, incluido `Cancelled`.
 

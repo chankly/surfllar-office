@@ -1,0 +1,351 @@
+@page "/classes/{ClassId:guid}"
+@inject ApiClient ApiClient
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Detalle de clase · Surfllar School</PageTitle>
+
+<div class="space-y-6">
+    <div>
+        <a href="/classes" class="text-sm font-medium text-sky-700 hover:text-sky-800">← Volver a Clases</a>
+        <h1 class="mt-2 text-2xl font-bold text-slate-900">Detalle de clase</h1>
+    </div>
+
+    <Alert Message="@_error" />
+    <Alert Message="@_success" IsError="false" />
+
+    @if (_loading && _class is null)
+    {
+        <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">Cargando clase...</div>
+    }
+    else if (_class is not null)
+    {
+        <div class="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Fecha y hora</p>
+                <p class="mt-1 font-semibold text-slate-900">@_class.ScheduledAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+            </div>
+            <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Spot</p>
+                <p class="mt-1 font-semibold text-slate-900">@_class.Spot</p>
+            </div>
+            <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Monitor</p>
+                <p class="mt-1 font-semibold text-slate-900">@MonitorName(_class.MonitorId)</p>
+            </div>
+            <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Creada</p>
+                <p class="mt-1 font-semibold text-slate-900">@_class.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+            </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                <div>
+                    <h2 class="text-lg font-semibold text-slate-900">Alumnos de la clase</h2>
+                    <p class="mt-1 text-sm text-slate-500">Reservas, estados, comentarios y adjuntos.</p>
+                </div>
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    <select @bind="_newStudentId" disabled="@_busy" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                        <option value="">Selecciona un alumno</option>
+                        @foreach (var student in _students)
+                        {
+                            <option value="@student.Id">@student.Name @student.Surnames</option>
+                        }
+                    </select>
+                    <button type="button" disabled="@(_busy || string.IsNullOrWhiteSpace(_newStudentId))" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60" @onclick="AddEnrollmentAsync">Añadir alumno</button>
+                </div>
+            </div>
+
+            <div class="mt-5 space-y-4">
+                @if (_enrollments.Count == 0)
+                {
+                    <p class="rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">Esta clase aún no tiene alumnos reservados.</p>
+                }
+                else
+                {
+                    @foreach (var enrollment in _enrollments)
+                    {
+                        <div class="rounded-xl border border-slate-200 p-4">
+                            <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                                <div>
+                                    <p class="font-semibold text-slate-900">@enrollment.StudentName @enrollment.StudentSurnames</p>
+                                    <p class="mt-1 text-xs text-slate-500">Reserva @enrollment.Id</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <label class="text-xs font-medium text-slate-500">Estado</label>
+                                    <select value="@enrollment.Status" disabled="@_busy" @onchange="e => ChangeStatusAsync(enrollment, e.Value?.ToString() ?? string.Empty)" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                                        @foreach (var option in StatusOptions)
+                                        {
+                                            <option value="@option.Value">@option.Label</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                <label class="mb-1 block text-xs font-medium text-slate-500">Comentario</label>
+                                <div class="flex flex-col gap-2 sm:flex-row">
+                                    <textarea rows="2" value="@GetComment(enrollment)" disabled="@_busy" @onchange="e => SetComment(enrollment, e.Value?.ToString())" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" placeholder="Sin comentario"></textarea>
+                                    <button type="button" disabled="@_busy" class="self-end rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60" @onclick="() => SaveCommentAsync(enrollment)">Guardar</button>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 border-t border-slate-100 pt-4">
+                                <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Adjuntos</p>
+                                    <label class="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                                        Subir adjunto
+                                        <InputFile class="sr-only" disabled="@_busy" OnChange="e => UploadAttachmentAsync(enrollment.Id, e)" />
+                                    </label>
+                                </div>
+
+                                @if (enrollment.Attachments.Count == 0)
+                                {
+                                    <p class="mt-2 text-xs text-slate-500">Sin adjuntos.</p>
+                                }
+                                else
+                                {
+                                    <ul class="mt-2 space-y-1">
+                                        @foreach (var attachment in enrollment.Attachments)
+                                        {
+                                            <li class="flex flex-col justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm sm:flex-row sm:items-center">
+                                                <span class="truncate text-slate-700">@attachment.FileName <span class="text-xs text-slate-400">(@FormatSize(attachment.SizeBytes))</span></span>
+                                                <span class="flex gap-2">
+                                                    <button type="button" disabled="@_busy" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-60" @onclick="() => DownloadAttachmentAsync(enrollment.Id, attachment)">Descargar</button>
+                                                    <button type="button" disabled="@_busy" class="rounded-lg border border-red-300 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60" @onclick="() => DeleteAttachmentAsync(enrollment.Id, attachment)">Eliminar</button>
+                                                </span>
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid ClassId { get; set; }
+
+    private static readonly (string Value, string Label)[] StatusOptions =
+    [
+        ("Reserved", "Reservada"),
+        ("CompletedAndPaid", "Realizada y pagada"),
+        ("CompletedPendingPayment", "Realizada y pendiente de pago"),
+        ("PaidPendingCompletion", "Pagada y pendiente de realizar"),
+        ("Cancelled", "Cancelada")
+    ];
+
+    private ClassDto? _class;
+    private List<MonitorDto> _monitors = [];
+    private List<StudentDto> _students = [];
+    private List<EnrollmentDto> _enrollments = [];
+    private Dictionary<Guid, string?> _comments = [];
+    private string _newStudentId = string.Empty;
+    private bool _loading;
+    private bool _busy;
+    private string? _error;
+    private string? _success;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            _class = await ApiClient.GetClassAsync(ClassId);
+
+            var monitorsTask = ApiClient.GetMonitorsAsync(null, null, 1, 100);
+            var studentsTask = ApiClient.GetStudentsAsync(null, null, 1, 100);
+
+            await Task.WhenAll(monitorsTask, studentsTask);
+            _monitors = monitorsTask.Result.Items;
+            _students = studentsTask.Result.Items;
+
+            await ReloadEnrollmentsAsync();
+        }
+        catch (ApiException ex)
+        {
+            _class = null;
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task ReloadEnrollmentsAsync()
+    {
+        _enrollments = await ApiClient.GetEnrollmentsAsync(ClassId);
+        _comments = _enrollments.ToDictionary(e => e.Id, e => e.Comment);
+    }
+
+    private string MonitorName(Guid monitorId) =>
+        _monitors.FirstOrDefault(m => m.Id == monitorId)?.Name ?? "-";
+
+    private string GetComment(EnrollmentDto enrollment) =>
+        _comments.TryGetValue(enrollment.Id, out var comment) ? comment ?? string.Empty : string.Empty;
+
+    private void SetComment(EnrollmentDto enrollment, string? value)
+    {
+        _comments[enrollment.Id] = value;
+    }
+
+    private async Task AddEnrollmentAsync()
+    {
+        if (!Guid.TryParse(_newStudentId, out var studentId))
+            return;
+
+        _busy = true;
+        _error = null;
+        _success = null;
+        try
+        {
+            await ApiClient.CreateEnrollmentAsync(ClassId, studentId);
+            _newStudentId = string.Empty;
+            await ReloadEnrollmentsAsync();
+            _success = "Alumno añadido a la clase.";
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ChangeStatusAsync(EnrollmentDto enrollment, string status)
+    {
+        if (string.IsNullOrWhiteSpace(status))
+            return;
+
+        _busy = true;
+        _error = null;
+        _success = null;
+        try
+        {
+            await ApiClient.UpdateEnrollmentStatusAsync(enrollment.Id, status);
+            await ReloadEnrollmentsAsync();
+            _success = "Estado actualizado.";
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+            await ReloadEnrollmentsAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SaveCommentAsync(EnrollmentDto enrollment)
+    {
+        _busy = true;
+        _error = null;
+        _success = null;
+        try
+        {
+            var comment = _comments.TryGetValue(enrollment.Id, out var value) ? value : null;
+            await ApiClient.UpdateEnrollmentCommentAsync(enrollment.Id, comment);
+            await ReloadEnrollmentsAsync();
+            _success = "Comentario guardado.";
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task UploadAttachmentAsync(Guid enrollmentId, InputFileChangeEventArgs args)
+    {
+        if (args.FileCount == 0)
+            return;
+
+        _busy = true;
+        _error = null;
+        _success = null;
+        try
+        {
+            await ApiClient.UploadAttachmentAsync(enrollmentId, args.File);
+            await ReloadEnrollmentsAsync();
+            _success = "Adjunto subido.";
+        }
+        catch (Exception ex) when (ex is ApiException or IOException)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DownloadAttachmentAsync(Guid enrollmentId, AttachmentDto attachment)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var file = await ApiClient.DownloadAttachmentAsync(attachment.Id);
+            await JsRuntime.InvokeVoidAsync(
+                "surfllar.downloadBase64",
+                attachment.FileName,
+                file.ContentType,
+                Convert.ToBase64String(file.Bytes));
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAttachmentAsync(Guid enrollmentId, AttachmentDto attachment)
+    {
+        var confirmed = await JsRuntime.InvokeAsync<bool>("surfllar.confirm", $"¿Eliminar el adjunto {attachment.FileName}?");
+        if (!confirmed)
+            return;
+
+        _busy = true;
+        _error = null;
+        _success = null;
+        try
+        {
+            await ApiClient.DeleteAttachmentAsync(attachment.Id);
+            await ReloadEnrollmentsAsync();
+            _success = "Adjunto eliminado.";
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string FormatSize(long sizeBytes) =>
+        sizeBytes >= 1024 * 1024
+            ? $"{sizeBytes / (1024d * 1024d):0.##} MB"
+            : $"{Math.Max(1, sizeBytes / 1024d):0.##} KB";
+}
