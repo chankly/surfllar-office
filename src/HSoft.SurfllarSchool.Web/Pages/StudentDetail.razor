@@ -1,0 +1,488 @@
+@page "/students/{StudentId:guid}"
+@attribute [Authorize]
+@inject ApiClient ApiClient
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Ficha de alumno · Surfllar School</PageTitle>
+
+<div class="space-y-6">
+    <div>
+        <a href="/students" class="text-sm font-medium text-sky-700 hover:text-sky-800">← Volver a Alumnos</a>
+        <h1 class="mt-2 text-2xl font-bold text-slate-900">Ficha del alumno</h1>
+    </div>
+
+    <Alert Message="@_error" />
+    <Alert Message="@_success" IsError="false" />
+
+    @if (_loading && _student is null)
+    {
+        <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">Cargando alumno...</div>
+    }
+    else if (_student is not null)
+    {
+        <EditForm Model="this" OnValidSubmit="SaveAsync">
+            <div class="grid gap-6 lg:grid-cols-3">
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-semibold text-slate-900">Datos del alumno</h2>
+                            <p class="mt-1 text-sm text-slate-500">@_student.Name @_student.Surnames</p>
+                        </div>
+                        @if (!_editing)
+                        {
+                            <button type="button" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700" @onclick="StartEdit">Modificar</button>
+                        }
+                    </div>
+
+                    <Alert Message="@_formError" />
+
+                    @if (_editing)
+                    {
+                        <div class="mt-6 grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label class="mb-1 block text-sm font-medium text-slate-700">Nombre</label>
+                                <InputText @bind-Value="_formName" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-sm font-medium text-slate-700">Apellidos</label>
+                                <InputText @bind-Value="_formSurnames" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
+                                <InputText type="email" @bind-Value="_formEmail" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-sm font-medium text-slate-700">Fecha de nacimiento</label>
+                                <InputText type="date" @bind-Value="_formBirthDate" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-sm font-medium text-slate-700">Teléfono</label>
+                                <InputText @bind-Value="_formPhone" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                            </div>
+                        </div>
+
+                        <div class="mt-6 flex justify-end gap-2 border-t border-slate-100 pt-4">
+                            <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="CancelEdit">Cancelar</button>
+                            <button type="submit" disabled="@_saving" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">@(_saving ? "Guardando..." : "Guardar cambios")</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <dl class="mt-6 grid gap-5 sm:grid-cols-2">
+                            <div>
+                                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Nombre</dt>
+                                <dd class="mt-1 text-sm font-medium text-slate-900">@_student.Name</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Apellidos</dt>
+                                <dd class="mt-1 text-sm font-medium text-slate-900">@(_student.Surnames ?? "—")</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Email</dt>
+                                <dd class="mt-1 text-sm font-medium text-slate-900">@_student.Email</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Fecha de nacimiento</dt>
+                                <dd class="mt-1 text-sm font-medium text-slate-900">@_student.BirthDate.ToString("dd/MM/yyyy")</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Teléfono</dt>
+                                <dd class="mt-1 text-sm font-medium text-slate-900">@(_student.Phone ?? "—")</dd>
+                            </div>
+                        </dl>
+                    }
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <div class="flex flex-col items-center">
+                        <PhotoAvatar PhotoUrl="@_student.Photo" Name="@_student.Name" SizeClass="h-44 w-44 text-4xl" />
+
+                        @if (_editing)
+                        {
+                            <div class="mt-4 flex flex-col items-center gap-2">
+                                <label class="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                                    @(_photoBusy ? "Subiendo..." : "Cambiar foto")
+                                    <InputFile class="sr-only" disabled="@_photoBusy" OnChange="UploadPhotoAsync" accept="image/*" />
+                                </label>
+
+                                @if (!string.IsNullOrWhiteSpace(_student.Photo))
+                                {
+                                    <button type="button" disabled="@_photoBusy" class="text-xs font-medium text-red-600 hover:text-red-700 disabled:opacity-50" @onclick="DeletePhotoAsync">Quitar foto</button>
+                                }
+                            </div>
+                        }
+
+                        <Alert Message="@_photoError" />
+                    </div>
+                </div>
+            </div>
+        </EditForm>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-900">Clases del alumno</h2>
+            <p class="mt-1 text-sm text-slate-500">Historial de reservas con comentarios y adjuntos.</p>
+
+            @if (_enrollments.Count == 0)
+            {
+                <p class="mt-4 rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">Este alumno todavía no tiene clases registradas.</p>
+            }
+            else
+            {
+                <div class="mt-4 space-y-2">
+                    @for (var index = 0; index < _enrollments.Count; index++)
+                    {
+                        var enrollment = _enrollments[index];
+                        var isExpanded = _expanded.Contains(enrollment.EnrollmentId);
+                        var rowBackground = index % 2 == 0 ? "bg-sky-50" : "bg-white";
+                        <div class="@rowBackground overflow-hidden rounded-lg border border-slate-200">
+                            <button type="button" class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-sky-100/70" @onclick="() => Toggle(enrollment.EnrollmentId)">
+                                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                                    <span class="font-semibold text-slate-900">@enrollment.ScheduledAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                                    <span class="text-sm text-slate-600">@enrollment.Spot</span>
+                                    <span class="@StatusBadgeClass(enrollment.Status)">@StatusLabel(enrollment.Status)</span>
+                                </div>
+                                <svg class="@(isExpanded ? "rotate-180" : "") h-5 w-5 shrink-0 text-slate-500 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                                </svg>
+                            </button>
+
+                            @if (isExpanded)
+                            {
+                                <div class="space-y-4 border-t border-slate-200 bg-white/60 px-4 py-4">
+                                    <div>
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Comentario</p>
+                                        @if (_editing)
+                                        {
+                                            <div class="mt-2 flex flex-col gap-2 sm:flex-row">
+                                                <textarea rows="2" value="@GetComment(enrollment.EnrollmentId)" disabled="@_enrollmentBusy" @oninput="e => SetComment(enrollment.EnrollmentId, e.Value?.ToString())" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" placeholder="Sin comentario"></textarea>
+                                                <button type="button" disabled="@_enrollmentBusy" class="self-end rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60" @onclick="() => SaveCommentAsync(enrollment)">Guardar comentario</button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <p class="mt-1 whitespace-pre-line text-sm text-slate-700">@(string.IsNullOrWhiteSpace(enrollment.Comment) ? "Sin comentario." : enrollment.Comment)</p>
+                                        }
+                                    </div>
+
+                                    <div>
+                                        <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Adjuntos</p>
+                                            @if (_editing)
+                                            {
+                                                <label class="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                                                    @(_enrollmentBusy ? "Subiendo..." : "Subir adjunto")
+                                                    <InputFile class="sr-only" disabled="@_enrollmentBusy" OnChange="e => UploadAttachmentAsync(enrollment.EnrollmentId, e)" />
+                                                </label>
+                                            }
+                                        </div>
+                                        @if (enrollment.Attachments.Count == 0)
+                                        {
+                                            <p class="mt-1 text-sm text-slate-500">Sin adjuntos.</p>
+                                        }
+                                        else
+                                        {
+                                            <ul class="mt-2 space-y-1">
+                                                @foreach (var attachment in enrollment.Attachments)
+                                                {
+                                                    <li class="flex flex-col justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm sm:flex-row sm:items-center">
+                                                        <span class="truncate text-slate-700">@attachment.FileName <span class="text-xs text-slate-400">(@FormatSize(attachment.SizeBytes))</span></span>
+                                                        <button type="button" disabled="@_downloadingAttachmentId.Equals(attachment.Id)" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60" @onclick="() => DownloadAttachmentAsync(attachment)">Descargar</button>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid StudentId { get; set; }
+
+    private StudentDto? _student;
+    private List<StudentEnrollmentDto> _enrollments = [];
+    private Dictionary<Guid, string?> _comments = [];
+    private readonly HashSet<Guid> _expanded = [];
+    private bool _loading;
+    private bool _enrollmentBusy;
+
+    private bool _editing;
+    private bool _saving;
+    private string? _formError;
+    private string _formName = string.Empty;
+    private string _formSurnames = string.Empty;
+    private string _formEmail = string.Empty;
+    private string _formBirthDate = string.Empty;
+    private string _formPhone = string.Empty;
+
+    private bool _photoBusy;
+    private string? _photoError;
+
+    private Guid _downloadingAttachmentId;
+    private string? _error;
+    private string? _success;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            _student = await ApiClient.GetStudentAsync(StudentId);
+            await ReloadEnrollmentsAsync();
+            PopulateForm();
+        }
+        catch (ApiException ex)
+        {
+            _student = null;
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task ReloadEnrollmentsAsync()
+    {
+        _enrollments = await ApiClient.GetStudentEnrollmentsAsync(StudentId);
+        _comments = _enrollments.ToDictionary(e => e.EnrollmentId, e => e.Comment);
+    }
+
+    private void PopulateForm()
+    {
+        if (_student is null)
+            return;
+
+        _formName = _student.Name;
+        _formSurnames = _student.Surnames ?? string.Empty;
+        _formEmail = _student.Email;
+        _formBirthDate = _student.BirthDate.ToString("yyyy-MM-dd");
+        _formPhone = _student.Phone ?? string.Empty;
+    }
+
+    private void StartEdit()
+    {
+        PopulateForm();
+        _comments = _enrollments.ToDictionary(e => e.EnrollmentId, e => e.Comment);
+        _editing = true;
+        _formError = null;
+        _error = null;
+        _success = null;
+        _photoError = null;
+    }
+
+    private void CancelEdit()
+    {
+        PopulateForm();
+        _comments = _enrollments.ToDictionary(e => e.EnrollmentId, e => e.Comment);
+        _editing = false;
+        _formError = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_student is null)
+            return;
+
+        _formError = null;
+        _error = null;
+        _success = null;
+
+        if (string.IsNullOrWhiteSpace(_formName) || string.IsNullOrWhiteSpace(_formEmail) || !DateOnly.TryParse(_formBirthDate, out var birthDate))
+        {
+            _formError = "Nombre, email y fecha de nacimiento son obligatorios.";
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var surnames = string.IsNullOrWhiteSpace(_formSurnames) ? null : _formSurnames.Trim();
+            var phone = string.IsNullOrWhiteSpace(_formPhone) ? null : _formPhone.Trim();
+            await ApiClient.UpdateStudentAsync(StudentId, new UpdateStudentRequest(_formName.Trim(), surnames, _formEmail.Trim(), birthDate, phone));
+            _student = await ApiClient.GetStudentAsync(StudentId);
+            PopulateForm();
+            _editing = false;
+            _success = "Alumno actualizado.";
+        }
+        catch (ApiException ex)
+        {
+            _formError = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task UploadPhotoAsync(InputFileChangeEventArgs args)
+    {
+        if (args.FileCount == 0)
+            return;
+
+        _photoBusy = true;
+        _photoError = null;
+        _error = null;
+        _success = null;
+        try
+        {
+            await ApiClient.UploadStudentPhotoAsync(StudentId, args.File);
+            _student = await ApiClient.GetStudentAsync(StudentId);
+            _success = "Foto actualizada.";
+        }
+        catch (Exception ex) when (ex is ApiException or IOException)
+        {
+            _photoError = ex.Message;
+        }
+        finally
+        {
+            _photoBusy = false;
+        }
+    }
+
+    private async Task DeletePhotoAsync()
+    {
+        var confirmed = await JsRuntime.InvokeAsync<bool>("surfllar.confirm", "¿Quitar la foto del alumno?");
+        if (!confirmed)
+            return;
+
+        _photoBusy = true;
+        _photoError = null;
+        _error = null;
+        _success = null;
+        try
+        {
+            await ApiClient.DeleteStudentPhotoAsync(StudentId);
+            _student = await ApiClient.GetStudentAsync(StudentId);
+            _success = "Foto eliminada.";
+        }
+        catch (ApiException ex)
+        {
+            _photoError = ex.Message;
+        }
+        finally
+        {
+            _photoBusy = false;
+        }
+    }
+
+    private void Toggle(Guid enrollmentId)
+    {
+        if (!_expanded.Add(enrollmentId))
+            _expanded.Remove(enrollmentId);
+    }
+
+    private string GetComment(Guid enrollmentId) =>
+        _comments.TryGetValue(enrollmentId, out var comment) ? comment ?? string.Empty : string.Empty;
+
+    private void SetComment(Guid enrollmentId, string? value)
+    {
+        _comments[enrollmentId] = value;
+    }
+
+    private async Task SaveCommentAsync(StudentEnrollmentDto enrollment)
+    {
+        _enrollmentBusy = true;
+        _error = null;
+        _success = null;
+        try
+        {
+            var comment = _comments.TryGetValue(enrollment.EnrollmentId, out var value) ? value : null;
+            await ApiClient.UpdateEnrollmentCommentAsync(enrollment.EnrollmentId, comment);
+            await ReloadEnrollmentsAsync();
+            _success = "Comentario guardado.";
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _enrollmentBusy = false;
+        }
+    }
+
+    private async Task UploadAttachmentAsync(Guid enrollmentId, InputFileChangeEventArgs args)
+    {
+        if (args.FileCount == 0)
+            return;
+
+        _enrollmentBusy = true;
+        _error = null;
+        _success = null;
+        try
+        {
+            await ApiClient.UploadAttachmentAsync(enrollmentId, args.File);
+            await ReloadEnrollmentsAsync();
+            _success = "Adjunto subido.";
+        }
+        catch (Exception ex) when (ex is ApiException or IOException)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _enrollmentBusy = false;
+        }
+    }
+
+    private async Task DownloadAttachmentAsync(AttachmentDto attachment)
+    {
+        _downloadingAttachmentId = attachment.Id;
+        _error = null;
+        try
+        {
+            var file = await ApiClient.DownloadAttachmentAsync(attachment.Id);
+            await JsRuntime.InvokeVoidAsync(
+                "surfllar.downloadBase64",
+                attachment.FileName,
+                file.ContentType,
+                Convert.ToBase64String(file.Bytes));
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _downloadingAttachmentId = Guid.Empty;
+        }
+    }
+
+    private static string StatusLabel(string status) => status switch
+    {
+        "Reserved" => "Reservada",
+        "CompletedAndPaid" => "Realizada y pagada",
+        "CompletedPendingPayment" => "Realizada y pendiente de pago",
+        "PaidPendingCompletion" => "Pagada y pendiente de realizar",
+        "Cancelled" => "Cancelada",
+        _ => status
+    };
+
+    private static string StatusBadgeClass(string status) => status switch
+    {
+        "Reserved" => "bg-sky-100 text-sky-700",
+        "CompletedAndPaid" => "bg-emerald-100 text-emerald-700",
+        "CompletedPendingPayment" => "bg-amber-100 text-amber-800",
+        "PaidPendingCompletion" => "bg-indigo-100 text-indigo-700",
+        "Cancelled" => "bg-red-100 text-red-700",
+        _ => "bg-slate-100 text-slate-700"
+    } + " inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium";
+
+    private static string FormatSize(long sizeBytes) =>
+        sizeBytes >= 1024 * 1024
+            ? $"{sizeBytes / (1024d * 1024d):0.##} MB"
+            : $"{Math.Max(1, sizeBytes / 1024d):0.##} KB";
+}

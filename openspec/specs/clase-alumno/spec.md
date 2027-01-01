@@ -35,6 +35,21 @@ El sistema DEBE (MUST) devolver las reservas de una clase indicada, incluyendo a
 - **WHEN** un monitor autenticado consulta las reservas de una clase que no existe
 - **THEN** el sistema responde `404`
 
+### Requirement: Listar clases de un alumno
+El sistema DEBE (MUST) devolver todas las reservas de un alumno en `GET /api/students/{id}/enrollments`, ordenadas por fecha de clase descendente, incluyendo fecha, spot, estado de la reserva, comentario y metadatos de adjuntos, sin excluir ningún estado.
+
+#### Scenario: Alumno con reservas
+- **WHEN** un monitor autenticado consulta las reservas de un alumno existente
+- **THEN** el sistema responde `200` con todas sus reservas, incluidas las `Cancelled` y futuras, ordenadas por `ScheduledAt` descendente
+
+#### Scenario: Alumno sin reservas
+- **WHEN** un monitor autenticado consulta las reservas de un alumno existente que no tiene reservas
+- **THEN** el sistema responde `200` con una lista vacía
+
+#### Scenario: Alumno inexistente
+- **WHEN** un monitor autenticado consulta las reservas de un alumno que no existe
+- **THEN** el sistema responde `404`
+
 ### Requirement: Cambio libre de estado
 Un monitor autenticado DEBE (MUST) poder cambiar el estado de una reserva a cualquiera de los cinco valores: `Reserved`, `CompletedAndPaid`, `CompletedPendingPayment`, `PaidPendingCompletion` o `Cancelled`, sin transiciones restringidas.
 

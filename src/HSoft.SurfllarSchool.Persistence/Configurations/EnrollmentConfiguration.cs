@@ -25,7 +25,7 @@ namespace HSoft.SurfllarSchool.Persistence.Configurations
                 .HasForeignKey(x => x.StudentId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.HasOne<SurfClass>()
+            builder.HasOne(x => x.SurfClass)
                 .WithMany(c => c.Enrollments)
                 .HasForeignKey(x => x.SurfClassId)
                 .OnDelete(DeleteBehavior.Restrict);

@@ -59,23 +59,69 @@ La aplicación DEBE (MUST) permitir listar clases con filtros de fechas, spot, m
 - **THEN** la aplicación muestra el mensaje de error devuelto sin dejar el estado inconsistente
 
 ### Requirement: Gestión de alumnos en la web
-La aplicación DEBE (MUST) permitir listar alumnos con filtros por nombre y email, paginar, crear y editar alumnos y subir, reemplazar o eliminar su foto mediante los endpoints de foto de alumno.
+La aplicación DEBE (MUST) permitir listar alumnos con filtros por nombre y email, paginar, crear alumnos mediante el modal de alta y abrir la ficha de cada alumno con el botón `Ver`.
 
-#### Scenario: Alta y edición de alumno
-- **WHEN** el monitor guarda un alumno nuevo o editado con datos válidos
+#### Scenario: Alta de alumno
+- **WHEN** el monitor guarda un alumno nuevo con datos válidos en el modal de alta
 - **THEN** la aplicación llama a la API, muestra confirmación y recarga el listado
 
 #### Scenario: Filtros de alumnos
 - **WHEN** el monitor filtra por nombre o email
 - **THEN** la aplicación muestra los alumnos paginados que coinciden
 
-#### Scenario: Foto de alumno
-- **WHEN** el monitor sube o elimina la foto de un alumno desde el diálogo de foto
-- **THEN** la aplicación llama al endpoint de foto correspondiente y actualiza la miniatura mostrada
+#### Scenario: Abrir ficha del alumno
+- **WHEN** el monitor pulsa `Ver` en un alumno del listado
+- **THEN** la aplicación navega a `/students/{id}` y muestra la ficha del alumno
 
-#### Scenario: Error de validación en alumno
-- **WHEN** la API responde `400` o `409` al guardar un alumno
+#### Scenario: Error de validación en alta de alumno
+- **WHEN** la API responde `400` o `409` al crear un alumno
 - **THEN** la aplicación muestra el mensaje de error en el formulario
+
+### Requirement: Ficha del alumno con edición y foto
+La ficha DEBE (MUST) mostrar los datos principales con etiquetas a la izquierda y la imagen a la derecha, con un único botón `Modificar`. Al pulsarlo los datos pasan a cajas de texto con `Guardar cambios` y `Cancelar`, y bajo la imagen aparece `Cambiar foto`.
+
+#### Scenario: Modo vista
+- **WHEN** el monitor abre la ficha de un alumno
+- **THEN** ve nombre, apellidos, email, fecha de nacimiento y teléfono como etiquetas y solo el botón `Modificar`
+
+#### Scenario: Editar datos
+- **WHEN** el monitor pulsa `Modificar`, cambia datos y guarda
+- **THEN** la aplicación llama a `PUT /api/students/{id}`, actualiza la ficha y vuelve al modo vista
+
+#### Scenario: Cancelar edición
+- **WHEN** el monitor pulsa `Cancelar` en modo edición
+- **THEN** la aplicación descarta los cambios y vuelve al modo vista con los datos originales
+
+#### Scenario: Cambiar o quitar foto
+- **WHEN** el monitor en modo edición usa `Cambiar foto` o `Quitar foto`
+- **THEN** la aplicación llama al endpoint de foto del alumno y actualiza la imagen mostrada
+
+### Requirement: Historial de clases del alumno en la web
+La ficha DEBE (MUST) mostrar debajo las clases del alumno como elementos desplegables con fecha, spot y estado, alternando fondo azul claro y blanco. Al desplegar deben verse comentario y adjuntos; en modo edición DEBE poder guardarse el comentario y subirse adjuntos, además de descargarlos. Se DEBEN mostrar todas las reservas en cualquier estado, ordenadas por fecha descendente.
+
+#### Scenario: Desplegar una clase
+- **WHEN** el monitor pulsa la flecha de una clase del historial
+- **THEN** se muestran su comentario y la lista de adjuntos con opción de descarga
+
+#### Scenario: Alternancia de colores
+- **WHEN** la ficha muestra varias clases en el historial
+- **THEN** la primera tiene fondo azul claro, la siguiente blanco y así sucesivamente
+
+#### Scenario: Editar comentario y subir adjunto en modo edición
+- **WHEN** el monitor está modificando el alumno y guarda un comentario o sube un adjunto en una clase
+- **THEN** la aplicación llama a la API, actualiza el historial y muestra confirmación
+
+#### Scenario: Clase sin comentario o sin adjuntos
+- **WHEN** una clase no tiene comentario o adjuntos
+- **THEN** se muestra `Sin comentario.` o `Sin adjuntos.` respectivamente
+
+#### Scenario: Descargar adjunto desde el historial
+- **WHEN** el monitor pulsa `Descargar` en un adjunto de una clase
+- **THEN** la aplicación descarga el archivo autenticado con su nombre original
+
+#### Scenario: Alumno sin clases
+- **WHEN** el alumno no tiene reservas
+- **THEN** la ficha muestra un mensaje indicando que no tiene clases registradas
 
 ### Requirement: Gestión de monitores en la web
 La aplicación DEBE (MUST) permitir listar monitores con filtros por nombre y email, paginar, crear monitores, eliminarlos y subir, reemplazar o eliminar su foto mediante los endpoints de foto de monitor.

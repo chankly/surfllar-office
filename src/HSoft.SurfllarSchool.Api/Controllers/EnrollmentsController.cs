@@ -28,6 +28,22 @@ namespace HSoft.SurfllarSchool.Api.Controllers
         }
 
         /// <summary>
+        /// Lists all enrollments (classes) of a student, ordered by class date descending.
+        /// </summary>
+        [HttpGet("api/students/{studentId:guid}/enrollments")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> ListByStudent(Guid studentId, CancellationToken cancellationToken)
+        {
+            var result = await _mediator.Send(new ListStudentEnrollmentsQuery(studentId), cancellationToken);
+
+            if (result.IsFailure)
+                return ProblemFrom(result.Error);
+
+            return Ok(result.Value);
+        }
+
+        /// <summary>
         /// Enrolls a student in a class.
         /// </summary>
         [HttpPost("api/classes/{classId:guid}/enrollments")]

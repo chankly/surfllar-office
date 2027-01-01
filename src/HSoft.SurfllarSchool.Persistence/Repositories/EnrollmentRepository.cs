@@ -37,5 +37,14 @@ namespace HSoft.SurfllarSchool.Persistence.Repositories
                 .Where(x => x.SurfClassId == surfClassId)
                 .OrderBy(x => x.Student.Name)
                 .ToListAsync(cancellationToken);
+
+        public async Task<IReadOnlyList<Enrollment>> GetByStudentAsync(Guid studentId, CancellationToken cancellationToken = default) =>
+            await _dbContext.Enrollments
+                .AsNoTracking()
+                .Include(x => x.SurfClass)
+                .Include(x => x.Attachments)
+                .Where(x => x.StudentId == studentId)
+                .OrderByDescending(x => x.SurfClass.ScheduledAt)
+                .ToListAsync(cancellationToken);
     }
 }

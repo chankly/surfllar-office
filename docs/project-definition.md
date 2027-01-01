@@ -187,6 +187,7 @@ Reglas:
 - **UC-AL-05 Subir/reemplazar foto de alumno**: `PUT /api/students/{id}/photo` con `multipart/form-data` (campo `file`). Solo admite imágenes permitidas dentro del tamaño máximo configurado; guarda el archivo con nombre único (`Guid` + extensión) en el área de fotos de alumnos (`Storage:StudentsPhotosPath`, `/app/storage/students` en Docker). Si ya existía foto, elimina el archivo anterior tras persistir el nuevo. Responde `204`; `400` si tipo/tamaño no es válido; `404` si el alumno no existe.
 - **UC-AL-06 Descargar foto de alumno**: `GET /api/students/{id}/photo` devuelve el binario con su `Content-Type`; `404` si el alumno no existe o no tiene foto.
 - **UC-AL-07 Eliminar foto de alumno**: `DELETE /api/students/{id}/photo` elimina el archivo, deja `Photo = null` y responde `204`; `404` si el alumno no existe o no tiene foto.
+- **UC-AL-08 Clases de un alumno**: `GET /api/students/{id}/enrollments` devuelve todas las reservas del alumno (incluidos todos los estados y clases futuras) ordenadas por fecha de clase descendente, con fecha, spot, estado de la reserva, comentario y metadatos de adjuntos; `404` si el alumno no existe.
 
 ### 5.3 Monitores
 

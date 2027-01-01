@@ -58,6 +58,9 @@ namespace HSoft.SurfllarSchool.Web.Services
         public Task UpdateStudentAsync(Guid id, UpdateStudentRequest request, CancellationToken cancellationToken = default) =>
             SendJsonAsync(HttpMethod.Put, $"api/students/{id}", request, cancellationToken);
 
+        public async Task<List<StudentEnrollmentDto>> GetStudentEnrollmentsAsync(Guid studentId, CancellationToken cancellationToken = default) =>
+            await GetAsync<List<StudentEnrollmentDto>>($"api/students/{studentId}/enrollments", cancellationToken);
+
         public Task UploadStudentPhotoAsync(Guid id, IBrowserFile file, CancellationToken cancellationToken = default) =>
             SendMultipartAsync(HttpMethod.Put, $"api/students/{id}/photo", file, cancellationToken);
 
