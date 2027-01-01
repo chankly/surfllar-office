@@ -19,7 +19,9 @@
       "Bash(rmdir *)",
       "Bash(git switch *)",
       "Bash(docker *)",
-      "Bash(docker compose version)"
+      "Bash(docker compose version)",
+      "Bash(node *)",
+      "Bash(npm *)"
     ]
   },
   "$version": 4
