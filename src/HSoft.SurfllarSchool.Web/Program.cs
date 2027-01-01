@@ -1,5 +1,6 @@
 using HSoft.SurfllarSchool.Web;
 using HSoft.SurfllarSchool.Web.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -13,7 +14,12 @@ if (!apiBaseUrl.EndsWith('/'))
     apiBaseUrl += "/";
 
 builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddAuthorizationCore();
+builder.Services.AddAuthorizationCore(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 builder.Services.AddScoped<TokenStore>();
 builder.Services.AddScoped<MonitorAuthenticationStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<MonitorAuthenticationStateProvider>());

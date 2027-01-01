@@ -21,7 +21,8 @@
       "Bash(docker *)",
       "Bash(docker compose version)",
       "Bash(node *)",
-      "Bash(npm *)"
+      "Bash(npm *)",
+      "Bash(\"c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe\" *)"
     ]
   },
   "$version": 4
