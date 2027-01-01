@@ -24,7 +24,11 @@
       "Bash(npm *)",
       "Bash(\"c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe\" *)",
       "Bash(type *)",
-      "Bash(git restore *)"
+      "Bash(git restore *)",
+      "Bash($path *)",
+      "Bash($path)",
+      "Bash($p *)",
+      "Bash(where-object *)"
     ]
   },
   "$version": 4
