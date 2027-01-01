@@ -1,7 +1,6 @@
 @page "/students"
 @attribute [Authorize]
 @inject ApiClient ApiClient
-@inject IJSRuntime JsRuntime
 
 <PageTitle>Alumnos · Surfllar School</PageTitle>
 
@@ -66,8 +65,7 @@
                                 <td class="px-4 py-3 text-slate-600">@student.Phone</td>
                                 <td class="px-4 py-3">
                                     <div class="flex justify-end gap-2">
-                                        <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50" @onclick="() => OpenEdit(student)">Editar</button>
-                                        <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50" @onclick="() => OpenPhoto(student)">Foto</button>
+                                        <a href="@($"/students/{student.Id}")" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Ver</a>
                                     </div>
                                 </td>
                             </tr>
@@ -81,8 +79,8 @@
     <Pagination Page="_page" PageSize="_pageSize" TotalCount="_totalCount" OnPageChanged="LoadAsync" />
 </div>
 
-<Modal Visible="_showForm" Title="@(_editingId is null ? "Nuevo alumno" : "Editar alumno")" OnClose="CloseForm">
-    <EditForm Model="this" OnValidSubmit="SaveStudentAsync">
+<Modal Visible="_showForm" Title="Nuevo alumno" OnClose="CloseForm">
+    <EditForm Model="this" OnValidSubmit="CreateStudentAsync">
         <div class="space-y-4">
             <div>
                 <label class="mb-1 block text-sm font-medium text-slate-700">Nombre</label>
@@ -117,16 +115,6 @@
     </EditForm>
 </Modal>
 
-<PhotoDialog Visible="_showPhoto"
-             Title="Foto del alumno"
-             PhotoUrl="@_photoTarget?.Photo"
-             Name="@(_photoTarget is null ? string.Empty : $"{_photoTarget.Name} {_photoTarget.Surnames}")"
-             ErrorMessage="@_photoError"
-             Busy="@_photoBusy"
-             OnClose="ClosePhoto"
-             OnUpload="UploadPhotoAsync"
-             OnDelete="DeletePhotoAsync" />
-
 @code {
     private List<StudentDto> _students = [];
     private int _page = 1;
@@ -142,18 +130,12 @@
 
     private bool _showForm;
     private bool _saving;
-    private Guid? _editingId;
     private string? _formError;
     private string _formName = string.Empty;
     private string _formSurnames = string.Empty;
     private string _formEmail = string.Empty;
     private string _formBirthDate = string.Empty;
     private string _formPhone = string.Empty;
-
-    private bool _showPhoto;
-    private bool _photoBusy;
-    private string? _photoError;
-    private StudentDto? _photoTarget;
 
     protected override Task OnInitializedAsync() => LoadAsync(1);
 
@@ -194,24 +176,11 @@
 
     private void OpenCreate()
     {
-        _editingId = null;
         _formName = string.Empty;
         _formSurnames = string.Empty;
         _formEmail = string.Empty;
         _formBirthDate = string.Empty;
         _formPhone = string.Empty;
-        _formError = null;
-        _showForm = true;
-    }
-
-    private void OpenEdit(StudentDto student)
-    {
-        _editingId = student.Id;
-        _formName = student.Name;
-        _formSurnames = student.Surnames ?? string.Empty;
-        _formEmail = student.Email;
-        _formBirthDate = student.BirthDate.ToString("yyyy-MM-dd");
-        _formPhone = student.Phone ?? string.Empty;
         _formError = null;
         _showForm = true;
     }
@@ -222,7 +191,7 @@
         _formError = null;
     }
 
-    private async Task SaveStudentAsync()
+    private async Task CreateStudentAsync()
     {
         _formError = null;
         _error = null;
@@ -239,21 +208,10 @@
         {
             var surnames = string.IsNullOrWhiteSpace(_formSurnames) ? null : _formSurnames.Trim();
             var phone = string.IsNullOrWhiteSpace(_formPhone) ? null : _formPhone.Trim();
-
-            if (_editingId is null)
-            {
-                await ApiClient.CreateStudentAsync(new CreateStudentRequest(_formName.Trim(), surnames, _formEmail.Trim(), birthDate, phone));
-                _success = "Alumno creado.";
-                _showForm = false;
-                await LoadAsync(1);
-            }
-            else
-            {
-                await ApiClient.UpdateStudentAsync(_editingId.Value, new UpdateStudentRequest(_formName.Trim(), surnames, _formEmail.Trim(), birthDate, phone));
-                _success = "Alumno actualizado.";
-                _showForm = false;
-                await LoadAsync(_page);
-            }
+            await ApiClient.CreateStudentAsync(new CreateStudentRequest(_formName.Trim(), surnames, _formEmail.Trim(), birthDate, phone));
+            _success = "Alumno creado.";
+            _showForm = false;
+            await LoadAsync(1);
         }
         catch (ApiException ex)
         {
@@ -262,69 +220,6 @@
         finally
         {
             _saving = false;
-        }
-    }
-
-    private void OpenPhoto(StudentDto student)
-    {
-        _photoTarget = student;
-        _photoError = null;
-        _showPhoto = true;
-    }
-
-    private void ClosePhoto()
-    {
-        _showPhoto = false;
-        _photoTarget = null;
-        _photoError = null;
-    }
-
-    private async Task UploadPhotoAsync(IBrowserFile file)
-    {
-        if (_photoTarget is null)
-            return;
-
-        _photoBusy = true;
-        _photoError = null;
-        _success = null;
-        try
-        {
-            await ApiClient.UploadStudentPhotoAsync(_photoTarget.Id, file);
-            await LoadAsync(_page);
-            _photoTarget = _students.FirstOrDefault(s => s.Id == _photoTarget.Id) ?? _photoTarget;
-            _success = "Foto actualizada.";
-        }
-        catch (Exception ex) when (ex is ApiException or IOException)
-        {
-            _photoError = ex.Message;
-        }
-        finally
-        {
-            _photoBusy = false;
-        }
-    }
-
-    private async Task DeletePhotoAsync()
-    {
-        if (_photoTarget is null)
-            return;
-
-        _photoBusy = true;
-        _photoError = null;
-        try
-        {
-            await ApiClient.DeleteStudentPhotoAsync(_photoTarget.Id);
-            await LoadAsync(_page);
-            _photoTarget = _students.FirstOrDefault(s => s.Id == _photoTarget.Id) ?? _photoTarget;
-            _success = "Foto eliminada.";
-        }
-        catch (ApiException ex)
-        {
-            _photoError = ex.Message;
-        }
-        finally
-        {
-            _photoBusy = false;
         }
     }
 }

@@ -85,7 +85,7 @@ Reglas clave:
 ## Frontend (Web)
 
 - `src/HSoft.SurfllarSchool.Web`: Blazor WASM standalone, interfaz en español y código en inglés.
-- Rutas: `/login` (layout vacío), `/classes`, `/classes/{id}`, `/students`, `/monitors`; redirección a `/login` sin sesión y logout desde el layout.
+- Rutas: `/login` (layout vacío), `/classes`, `/classes/{id}`, `/students`, `/students/{id}`, `/monitors`; redirección a `/login` sin sesión y logout desde el layout.
 - Sesión: access/refresh token en `localStorage` (`wwwroot/js/app.js`), `AuthTokenHandler` añade `Authorization: Bearer`, renueva con `POST /identity/refresh` ante `401` y reintenta una vez.
 - Fotos y adjuntos se descargan con `HttpClient` autenticado (fotos como data URL, adjuntos vía descarga base64 con JS).
 - Layout adaptativo con Tailwind CSS: barra lateral en escritorio y menú desplegable en móvil.

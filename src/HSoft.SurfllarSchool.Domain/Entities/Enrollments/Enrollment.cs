@@ -1,5 +1,6 @@
 using HSoft.SurfllarSchool.Domain.Entities.Attachments;
 using HSoft.SurfllarSchool.Domain.Entities.Students;
+using HSoft.SurfllarSchool.Domain.Entities.SurfClasses;
 using HSoft.SurfllarSchool.Domain.Enumerations;
 using HSoft.SurfllarSchool.Domain.Primitives;
 
@@ -15,6 +16,7 @@ namespace HSoft.SurfllarSchool.Domain.Entities.Enrollments
         public string? Comment { get; private set; }
 
         public Student Student { get; private set; } = null!;
+        public SurfClass SurfClass { get; private set; } = null!;
         public IReadOnlyCollection<Attachment> Attachments => _attachments.AsReadOnly();
 
         private Enrollment() { }

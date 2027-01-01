@@ -18,6 +18,15 @@ namespace HSoft.SurfllarSchool.Web.Models.Enrollments
         string? Comment,
         List<AttachmentDto> Attachments);
 
+    public sealed record StudentEnrollmentDto(
+        Guid EnrollmentId,
+        Guid SurfClassId,
+        DateTime ScheduledAt,
+        string Spot,
+        string Status,
+        string? Comment,
+        List<AttachmentDto> Attachments);
+
     public sealed record CreateEnrollmentRequest(Guid StudentId);
 
     public sealed record UpdateEnrollmentStatusRequest(string Status);
