@@ -1,6 +1,7 @@
 using HSoft.SurfllarSchool.Web.Models.Classes;
 using HSoft.SurfllarSchool.Web.Models.Common;
 using HSoft.SurfllarSchool.Web.Models.Enrollments;
+using HSoft.SurfllarSchool.Web.Models.Expenses;
 using HSoft.SurfllarSchool.Web.Models.Monitors;
 using HSoft.SurfllarSchool.Web.Models.Students;
 using Microsoft.AspNetCore.Components.Forms;
@@ -144,6 +145,35 @@ namespace HSoft.SurfllarSchool.Web.Services
 
         public Task DeleteAttachmentAsync(Guid attachmentId, CancellationToken cancellationToken = default) =>
             SendWithoutContentAsync(HttpMethod.Delete, $"api/attachments/{attachmentId}", cancellationToken);
+
+        public Task<ExpenseListResponse> GetExpensesAsync(
+            string? from,
+            string? to,
+            string? type,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken = default) =>
+            GetAsync<ExpenseListResponse>(
+                BuildQuery(
+                    "api/expenses",
+                    ("from", from),
+                    ("to", to),
+                    ("type", type),
+                    ("page", page),
+                    ("pageSize", pageSize)),
+                cancellationToken);
+
+        public async Task<Guid> CreateExpenseAsync(CreateExpenseRequest request, CancellationToken cancellationToken = default)
+        {
+            using var response = await _httpClient.PostAsJsonAsync("api/expenses", request, cancellationToken);
+            return (await ReadAsync<IdResponse>(response, cancellationToken)).Id;
+        }
+
+        public Task UpdateExpenseAsync(Guid id, UpdateExpenseRequest request, CancellationToken cancellationToken = default) =>
+            SendJsonAsync(HttpMethod.Put, $"api/expenses/{id}", request, cancellationToken);
+
+        public Task DeleteExpenseAsync(Guid id, CancellationToken cancellationToken = default) =>
+            SendWithoutContentAsync(HttpMethod.Delete, $"api/expenses/{id}", cancellationToken);
 
         private async Task<T> GetAsync<T>(string url, CancellationToken cancellationToken)
         {

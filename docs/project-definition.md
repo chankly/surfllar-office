@@ -22,8 +22,9 @@ El servicio expone endpoints REST que consumirá un frontend posterior (aplicaci
 - Alta, listado, consulta y edición de alumnos. Sin borrado de alumnos.
 - Alta, listado y eliminación lógica de clases.
 - Gestión de la relación clase–alumno (`Enrollment`): reservar alumno en una clase, cambio libre de estado, comentario y adjuntos (fotos y vídeos).
+- Alta, listado filtrable con total, edición y eliminación lógica de gastos.
 - Seed del primer monitor para poder arrancar el sistema.
-- Aplicación frontend Blazor WebAssembly con diseño adaptativo (Tailwind CSS) que exige login y ofrece las secciones Clases, Alumnos y Monitores, incluyendo reservas, adjuntos y fotos.
+- Aplicación frontend Blazor WebAssembly con diseño adaptativo (Tailwind CSS) que exige login y ofrece las secciones Clases, Alumnos, Monitores y Gastos, incluyendo reservas, adjuntos y fotos.
 
 ### 2.2 Fuera de alcance (v1)
 
@@ -31,6 +32,7 @@ El servicio expone endpoints REST que consumirá un frontend posterior (aplicaci
 - Registro público, recuperación de contraseña, confirmación de email y 2FA.
 - Borrado de alumnos.
 - Edición de clases salvo el precio (solo alta, listado, borrado y edición del precio).
+- Cálculo de rentabilidad y comparación de ingresos y gastos (los gastos se registran para esa futura funcionalidad).
 - Catálogo gestionado de spots (el spot es texto libre).
 - Almacenamiento de adjuntos en la nube (se guarda en disco local).
 - Notificaciones, pagos reales o integración con pasarelas de pago (el estado de pago es manual).
@@ -53,6 +55,8 @@ El servicio expone endpoints REST que consumirá un frontend posterior (aplicaci
 | Estado de reserva | `EnrollmentStatus` | Estado de la reserva |
 | Nivel del alumno | `StudentLevel` | Nivel de surf del alumno (`Basic`, `Intermediate`, `Advanced`) |
 | Adjunto | `Attachment` | Foto o vídeo asociado a una reserva |
+| Gasto | `Expense` | Gasto de la escuela |
+| Tipo de gasto | `ExpenseType` | Tipo de gasto (`Planned`, `Unplanned`) |
 
 Todas las entidades tienen identificador `Id` de tipo `Guid`. Las entidades de dominio tienen propiedades con setter privado y fábrica estática `Create(...)`.
 
@@ -168,7 +172,27 @@ Reglas:
 - Los metadatos viven en base de datos; el binario se guarda en disco local a través de la abstracción `IFileStorage`.
 - Al borrar un adjunto se eliminan tanto el registro como el archivo físico.
 
-### 4.6 Reglas transversales
+### 4.6 Gasto (`Expense`)
+
+| Campo (ES) | Código | Tipo | Obligatorio | Notas |
+|---|---|---|---|---|
+| Id | `Id` | `Guid` | Sí | |
+| Descripción | `Description` | `string` | Sí | Máximo 500 caracteres |
+| Fecha del gasto | `ExpenseDate` | `DateOnly` | Sí | Fecha sin hora; filtros por día inclusivo |
+| Importe | `Amount` | `decimal` | Sí | Mayor que 0, en euros y con hasta 2 decimales |
+| Tipo de gasto | `Type` | `ExpenseType` | Sí | `Planned` (previsto) o `Unplanned` (imprevisto) |
+| Fecha de alta | `CreatedAt` | `DateTime` (UTC) | Sí, sistema | |
+| Monitor que dio de alta el gasto | `CreatedByMonitorId` | `Guid` | Sí, sistema | Monitor autenticado que crea el gasto |
+| Fecha de eliminación | `DeletedAt` | `DateTime?` (UTC) | No, sistema | Borrado lógico |
+| Monitor que eliminó el gasto | `DeletedByMonitorId` | `Guid?` | No, sistema | |
+
+Reglas:
+
+- El importe debe ser mayor que 0 y tener hasta 2 decimales.
+- La descripción es obligatoria y no puede superar 500 caracteres.
+- Los gastos eliminados lógicamente quedan excluidos del listado y del total acumulado.
+
+### 4.7 Reglas transversales
 
 - **Fechas**: todas las fechas y horas se almacenan y exponen en UTC (ISO-8601).
 - **Emails**: se normalizan (trim y minúsculas) antes de comparar y guardar; la unicidad es case-insensitive.
@@ -229,6 +253,13 @@ Reglas:
 - **UC-RE-06 Listar y descargar adjuntos**: devuelve los adjuntos de una reserva y permite descargar el binario.
 - **UC-RE-07 Borrar adjunto**: elimina el registro y el archivo físico.
 
+### 5.6 Gastos
+
+- **UC-GA-01 Alta de gasto**: un monitor autenticado crea un `Expense`. Requeridos `Description` (máx. 500), `ExpenseDate`, `Amount` (mayor que 0, hasta 2 decimales) y `Type` (`Planned` o `Unplanned`). `CreatedAt` y `CreatedByMonitorId` se asignan por el sistema.
+- **UC-GA-02 Listado de gastos**: paginado y ordenado por `ExpenseDate` descendente; filtros opcionales `from`/`to` (rango inclusivo por día) y `type` (coincidencia exacta). Devuelve `items`, `page`, `pageSize`, `totalCount` y `totalAmount` (suma de `Amount` de todos los gastos del filtro, antes de paginar). Excluye los eliminados.
+- **UC-GA-03 Edición de gasto**: `PUT /api/expenses/{id}` actualiza `Description`, `ExpenseDate`, `Amount` y `Type` de un gasto no eliminado con las mismas validaciones del alta; `404` si no existe o está eliminado.
+- **UC-GA-04 Borrado lógico de gasto**: `DELETE /api/expenses/{id}` marca el gasto como eliminado (`DeletedAt`, `DeletedByMonitorId`); `404` si no existe o ya está eliminado.
+
 ## 6. Decisiones funcionales y supuestos
 
 Decisiones confirmadas con el propietario:
@@ -242,6 +273,7 @@ Decisiones confirmadas con el propietario:
 - Adjuntos en disco local con abstracción `IFileStorage`.
 - Fotos de perfil de monitores y alumnos como archivos en disco con nombre único (`Guid` + extensión) por área (`monitors`/`students`), subidos vía `PUT /api/{...}/{id}/photo`, descargados vía `GET` y eliminados vía `DELETE`; en BD `Photo` guarda solo el nombre del archivo y la API expone la URL del endpoint. Se reutilizan `IFileStorage` (por área) y los límites/tipos configurables de `StorageOptions`.
 - Alumnos: alta, listado, consulta y edición; sin borrado.
+- Gastos: alta, listado con filtros por rango de fechas y tipo, edición y borrado lógico; el listado incluye la suma de importes filtrados.
 - Listados paginados y filtros por coincidencia parcial.
 - Alta de monitor autenticada (registro público deshabilitado) + seed del primer monitor.
 - Fechas en UTC; rango de días del listado de clases interpretado en UTC.
@@ -255,3 +287,5 @@ Interpretaciones adoptadas (pendientes de confirmar si no se indicó lo contrari
 5. Paginación con `page` 1-based, `pageSize` por defecto 20 y máximo 100; monitores y alumnos ordenados por `Name` ascendente y clases por `ScheduledAt` ascendente.
 6. Los mensajes de error de la API se escriben en inglés, en línea con el código y la plantilla existente.
 7. El filtro `level` del listado de alumnos es por coincidencia exacta del valor del enum.
+8. El filtro `type` del listado de gastos es por coincidencia exacta y `totalAmount` se calcula sobre todos los gastos filtrados, no solo sobre la página devuelta.
+9. El importe de un gasto debe ser estrictamente mayor que 0; los gastos se ordenan por fecha descendente con desempate por fecha de alta descendente.
