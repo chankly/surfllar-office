@@ -207,6 +207,9 @@ namespace HSoft.SurfllarSchool.Persistence.Migrations
                     b.Property<Guid>("MonitorId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTime>("ScheduledAt")
                         .HasColumnType("datetime2");
 

@@ -5,5 +5,5 @@ using Mediator;
 
 namespace HSoft.SurfllarSchool.Application.Queries.Classes
 {
-    public sealed record GetClassQuery(Guid ClassId) : IRequest<Result<ClassResponse, AppError>>;
+    public sealed record GetClassQuery(Guid ClassId) : IRequest<Result<ClassDetailResponse, AppError>>;
 }

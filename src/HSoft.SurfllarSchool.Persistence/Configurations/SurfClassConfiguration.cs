@@ -16,6 +16,7 @@ namespace HSoft.SurfllarSchool.Persistence.Configurations
 
             builder.Property(x => x.ScheduledAt).IsRequired();
             builder.Property(x => x.Spot).IsRequired().HasMaxLength(200);
+            builder.Property(x => x.Price).IsRequired().HasColumnType("decimal(18,2)");
             builder.Property(x => x.MonitorId).IsRequired();
             builder.Property(x => x.CreatedAt).IsRequired();
             builder.Property(x => x.CreatedByMonitorId).IsRequired();

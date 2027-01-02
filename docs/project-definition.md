@@ -30,7 +30,7 @@ El servicio expone endpoints REST que consumirá un frontend posterior (aplicaci
 - Roles y permisos diferenciados (todos los monitores autenticados tienen las mismas capacidades).
 - Registro público, recuperación de contraseña, confirmación de email y 2FA.
 - Borrado de alumnos.
-- Edición de clases (solo alta, listado y borrado).
+- Edición de clases salvo el precio (solo alta, listado, borrado y edición del precio).
 - Catálogo gestionado de spots (el spot es texto libre).
 - Almacenamiento de adjuntos en la nube (se guarda en disco local).
 - Notificaciones, pagos reales o integración con pasarelas de pago (el estado de pago es manual).
@@ -105,6 +105,7 @@ Reglas:
 | Id | `Id` | `Guid` | Sí | |
 | Fecha y hora | `ScheduledAt` | `DateTime` (UTC) | Sí | |
 | Spot | `Spot` | `string` | Sí | Texto libre (playa u otro lugar donde se imparte la clase) |
+| Precio | `Price` | `decimal` | Sí | Importe en euros, no negativo y con hasta 2 decimales; las clases existentes se migran a `0,00 €` |
 | Monitor que realiza la clase | `MonitorId` | `Guid` | Sí | Debe ser un monitor existente y no eliminado |
 | Fecha de inserción | `CreatedAt` | `DateTime` (UTC) | Sí, sistema | |
 | Monitor que dio de alta la clase | `CreatedByMonitorId` | `Guid` | Sí, sistema | Monitor autenticado que crea la clase |
@@ -118,6 +119,8 @@ Reglas:
 - El monitor asignado debe existir y no estar eliminado.
 - Solo se puede marcar como eliminada si no tiene ningún `Enrollment` asociado (en cualquier estado, incluido `Cancelled`).
 - El listado excluye las clases eliminadas salvo que se pida explícitamente incluirlas.
+- El precio es un importe en euros no negativo con hasta 2 decimales y puede modificarse en una clase no eliminada.
+- El ingreso de una clase es `Price` multiplicado por el número de reservas en estado `CompletedAndPaid` o `PaidPendingCompletion`; se expone en el detalle de la clase y no se muestra aún en la interfaz.
 
 ### 4.4 Reserva clase–alumno (`Enrollment`)
 
@@ -203,7 +206,8 @@ Reglas:
 
 ### 5.4 Clases
 
-- **UC-CL-01 Alta de clase**: un monitor autenticado crea una `SurfClass`. Requeridos `ScheduledAt`, `Spot`, `MonitorId`. Se rechaza si:
+- **UC-CL-01 Alta de clase**: un monitor autenticado crea una `SurfClass`. Requeridos `ScheduledAt`, `Spot`, `Price` y `MonitorId`. Se rechaza si:
+  - `Price` es negativo o tiene más de 2 decimales;
   - ya existe otra clase no eliminada con el mismo `MonitorId` y `ScheduledAt`;
   - el monitor asignado no existe o está eliminado.
   `CreatedAt` y `CreatedByMonitorId` se asignan por el sistema.
@@ -213,6 +217,7 @@ Reglas:
   - `monitorId`;
   - `includeDeleted` (por defecto `false`; si es `true`, incluye también las eliminadas).
 - **UC-CL-03 Eliminación de clase**: marca la clase como eliminada (`DeletedAt`, `DeletedByMonitorId`). Solo se permite si no existe ningún `Enrollment` asociado a la clase (incluidos los que están en estado `Cancelled`). Si no existe o ya está eliminada, `404`.
+- **UC-CL-04 Editar precio y consultar ingresos de una clase**: `PUT /api/classes/{id}/price` con `{ price }` actualiza el precio de una clase no eliminada (`204`; `400` si es negativo o tiene más de 2 decimales; `404` si no existe o está eliminada). `GET /api/classes/{id}` devuelve `price` e `income`, donde `income` es el precio multiplicado por el número de reservas en estado `CompletedAndPaid` o `PaidPendingCompletion`.
 
 ### 5.5 Reservas clase–alumno
 

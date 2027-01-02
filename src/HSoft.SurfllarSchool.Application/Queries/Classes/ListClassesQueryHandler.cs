@@ -35,6 +35,7 @@ namespace HSoft.SurfllarSchool.Application.Queries.Classes
                     c.Id,
                     c.ScheduledAt,
                     c.Spot,
+                    c.Price,
                     c.MonitorId,
                     c.CreatedAt,
                     c.CreatedByMonitorId,

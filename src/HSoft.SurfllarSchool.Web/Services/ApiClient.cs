@@ -100,6 +100,13 @@ namespace HSoft.SurfllarSchool.Web.Services
             return (await ReadAsync<IdResponse>(response, cancellationToken)).Id;
         }
 
+        public Task UpdateClassPriceAsync(Guid id, decimal price, CancellationToken cancellationToken = default) =>
+            SendJsonAsync(
+                HttpMethod.Put,
+                $"api/classes/{id}/price",
+                new UpdateClassPriceRequest(price),
+                cancellationToken);
+
         public Task DeleteClassAsync(Guid id, CancellationToken cancellationToken = default) =>
             SendWithoutContentAsync(HttpMethod.Delete, $"api/classes/{id}", cancellationToken);
 

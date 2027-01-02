@@ -4,6 +4,7 @@ namespace HSoft.SurfllarSchool.Application.Models.Classes
         Guid Id,
         DateTime ScheduledAt,
         string Spot,
+        decimal Price,
         Guid MonitorId,
         DateTime CreatedAt,
         Guid CreatedByMonitorId,

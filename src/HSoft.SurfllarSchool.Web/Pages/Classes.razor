@@ -84,6 +84,7 @@
                         <th class="px-4 py-3">Fecha y hora</th>
                         <th class="px-4 py-3">Spot</th>
                         <th class="px-4 py-3">Monitor</th>
+                        <th class="px-4 py-3">Precio</th>
                         <th class="px-4 py-3">Estado</th>
                         <th class="px-4 py-3 text-right">Acciones</th>
                     </tr>
@@ -91,11 +92,11 @@
                 <tbody class="divide-y divide-slate-100">
                     @if (_loading)
                     {
-                        <tr><td colspan="5" class="px-4 py-10 text-center text-slate-500">Cargando clases...</td></tr>
+                        <tr><td colspan="6" class="px-4 py-10 text-center text-slate-500">Cargando clases...</td></tr>
                     }
                     else if (_classes.Count == 0)
                     {
-                        <tr><td colspan="5" class="px-4 py-10 text-center text-slate-500">No hay clases que mostrar.</td></tr>
+                        <tr><td colspan="6" class="px-4 py-10 text-center text-slate-500">No hay clases que mostrar.</td></tr>
                     }
                     else
                     {
@@ -105,6 +106,7 @@
                                 <td class="whitespace-nowrap px-4 py-3.5 font-semibold text-slate-800">@surfClass.ScheduledAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                                 <td class="px-4 py-3.5 text-slate-600">@surfClass.Spot</td>
                                 <td class="px-4 py-3.5 text-slate-600">@MonitorName(surfClass.MonitorId)</td>
+                                <td class="whitespace-nowrap px-4 py-3.5 text-slate-600">@FormatPrice(surfClass.Price)</td>
                                 <td class="px-4 py-3.5">
                                     @if (surfClass.DeletedAt is not null)
                                     {
@@ -145,6 +147,10 @@
             <div>
                 <label class="mb-1.5 block text-sm font-semibold text-slate-700">Spot</label>
                 <InputText @bind-Value="_createSpot" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+            </div>
+            <div>
+                <label class="mb-1.5 block text-sm font-semibold text-slate-700">Precio (€)</label>
+                <InputNumber @bind-Value="_createPrice" step="0.01" min="0" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
             </div>
             <div>
                 <label class="mb-1.5 block text-sm font-semibold text-slate-700">Monitor</label>
@@ -189,6 +195,7 @@
     private string? _formError;
     private string _createScheduledAt = string.Empty;
     private string _createSpot = string.Empty;
+    private decimal _createPrice;
     private string _createMonitorId = string.Empty;
 
     private Guid _deletingId;
@@ -262,6 +269,7 @@
     {
         _createScheduledAt = string.Empty;
         _createSpot = string.Empty;
+        _createPrice = 0m;
         _createMonitorId = string.Empty;
         _formError = null;
         _showCreate = true;
@@ -291,6 +299,12 @@
             return;
         }
 
+        if (_createPrice < 0 || decimal.Round(_createPrice, 2) != _createPrice)
+        {
+            _formError = "El precio debe ser un número no negativo con hasta 2 decimales.";
+            return;
+        }
+
         if (!Guid.TryParse(_createMonitorId, out var monitorId))
         {
             _formError = "Selecciona un monitor válido.";
@@ -301,7 +315,7 @@
         try
         {
             var scheduledAtUtc = DateTime.SpecifyKind(localDateTime, DateTimeKind.Local).ToUniversalTime();
-            await ApiClient.CreateClassAsync(new CreateClassRequest(scheduledAtUtc, _createSpot.Trim(), monitorId));
+            await ApiClient.CreateClassAsync(new CreateClassRequest(scheduledAtUtc, _createSpot.Trim(), _createPrice, monitorId));
             _success = "Clase creada.";
             _showCreate = false;
             await LoadAsync(1);
@@ -343,6 +357,9 @@
 
     private string MonitorName(Guid monitorId) =>
         _monitors.FirstOrDefault(m => m.Id == monitorId)?.Name ?? "-";
+
+    private static string FormatPrice(decimal price) =>
+        price.ToString("0.00", CultureInfo.InvariantCulture).Replace('.', ',') + " €";
 
     private static string? NullIfWhiteSpace(string value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
