@@ -433,3 +433,6 @@ src/HSoft.SurfllarSchool.Web/wwwroot/css/app.css
 
 # Local Docker environment (secrets and seed credentials)
 .env
+
+# Qwen Code temporary session files
+.qwen/tmp/
