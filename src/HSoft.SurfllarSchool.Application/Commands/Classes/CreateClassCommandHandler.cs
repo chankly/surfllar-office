@@ -36,6 +36,7 @@ namespace HSoft.SurfllarSchool.Application.Commands.Classes
                 Guid.NewGuid(),
                 scheduledAt,
                 data.Spot,
+                data.Price,
                 data.MonitorId,
                 DateTime.UtcNow,
                 createdByMonitorId.Value);

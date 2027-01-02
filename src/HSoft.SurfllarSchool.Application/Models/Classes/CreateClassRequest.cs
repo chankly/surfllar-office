@@ -4,6 +4,7 @@ namespace HSoft.SurfllarSchool.Application.Models.Classes
     {
         public DateTime ScheduledAt { get; init; }
         public string Spot { get; init; } = string.Empty;
+        public decimal Price { get; init; }
         public Guid MonitorId { get; init; }
     }
 }

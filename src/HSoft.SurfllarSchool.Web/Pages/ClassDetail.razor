@@ -39,7 +39,7 @@
             <div class="border-b border-slate-100 px-5 py-4">
                 <h2 class="text-lg font-bold tracking-tight text-slate-800">Datos de la clase</h2>
             </div>
-            <div class="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-5">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Fecha y hora</p>
                     <p class="mt-1 font-semibold text-slate-800">@_class.ScheduledAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
@@ -56,6 +56,32 @@
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Creada</p>
                     <p class="mt-1 font-semibold text-slate-800">@_class.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
                 </div>
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Precio</p>
+                    @if (_editingPrice)
+                    {
+                        <div class="mt-2 space-y-2">
+                            <InputNumber @bind-Value="_priceForm" step="0.01" min="0" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+                            <div class="flex gap-2">
+                                <button type="button" disabled="@_priceSaving" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-700 disabled:opacity-60" @onclick="SavePriceAsync">@(_priceSaving ? "Guardando..." : "Guardar")</button>
+                                <button type="button" disabled="@_priceSaving" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:bg-slate-50 disabled:opacity-60" @onclick="CancelEditPrice">Cancelar</button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mt-1 flex flex-wrap items-center gap-2">
+                            <p class="font-semibold text-slate-800">@FormatPrice(_class.Price)</p>
+                            <button type="button" class="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition-all duration-200 hover:bg-indigo-100" @onclick="StartEditPrice">Modificar precio</button>
+                        </div>
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(_priceError))
+                {
+                    <div class="sm:col-span-2 lg:col-span-5">
+                        <Alert Message="@_priceError" />
+                    </div>
+                }
             </div>
         </div>
 
@@ -234,6 +260,11 @@
     private string? _error;
     private string? _success;
 
+    private bool _editingPrice;
+    private bool _priceSaving;
+    private decimal _priceForm;
+    private string? _priceError;
+
     private const int _studentPageSize = 20;
     private bool _showStudentPicker;
     private List<StudentDto> _studentSearchResults = [];
@@ -296,6 +327,55 @@
     {
         if (!_expanded.Add(enrollmentId))
             _expanded.Remove(enrollmentId);
+    }
+
+    private void StartEditPrice()
+    {
+        if (_class is null)
+            return;
+
+        _priceForm = _class.Price;
+        _priceError = null;
+        _editingPrice = true;
+    }
+
+    private void CancelEditPrice()
+    {
+        _editingPrice = false;
+        _priceError = null;
+    }
+
+    private async Task SavePriceAsync()
+    {
+        if (_class is null)
+            return;
+
+        _priceError = null;
+        _error = null;
+        _success = null;
+
+        if (_priceForm < 0 || decimal.Round(_priceForm, 2) != _priceForm)
+        {
+            _priceError = "El precio debe ser un número no negativo con hasta 2 decimales.";
+            return;
+        }
+
+        _priceSaving = true;
+        try
+        {
+            await ApiClient.UpdateClassPriceAsync(_class.Id, _priceForm);
+            _class = await ApiClient.GetClassAsync(ClassId);
+            _editingPrice = false;
+            _success = "Precio actualizado.";
+        }
+        catch (ApiException ex)
+        {
+            _priceError = ex.Message;
+        }
+        finally
+        {
+            _priceSaving = false;
+        }
     }
 
     private async Task OpenStudentPickerAsync()
@@ -523,6 +603,9 @@
         "Advanced" => "Avanzado",
         _ => level
     };
+
+    private static string FormatPrice(decimal price) =>
+        price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " €";
 
     private static string? NullIfWhiteSpace(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

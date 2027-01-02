@@ -70,6 +70,23 @@ namespace HSoft.SurfllarSchool.Api.Controllers
         }
 
         /// <summary>
+        /// Updates the price of a non-deleted surf class.
+        /// </summary>
+        [HttpPut("{id:guid}/price")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> UpdatePrice(Guid id, [FromBody] UpdateClassPriceRequest request, CancellationToken cancellationToken)
+        {
+            var result = await _mediator.Send(new UpdateClassPriceCommand(id, request.Price), cancellationToken);
+
+            if (result.IsFailure)
+                return ProblemFrom(result.Error);
+
+            return NoContent();
+        }
+
+        /// <summary>
         /// Soft-deletes a surf class when it has no enrollments.
         /// </summary>
         [HttpDelete("{id:guid}")]
