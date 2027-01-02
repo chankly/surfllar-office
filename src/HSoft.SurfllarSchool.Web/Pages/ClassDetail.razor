@@ -165,7 +165,7 @@
             _class = await ApiClient.GetClassAsync(ClassId);
 
             var monitorsTask = ApiClient.GetMonitorsAsync(null, null, 1, 100);
-            var studentsTask = ApiClient.GetStudentsAsync(null, null, 1, 100);
+            var studentsTask = ApiClient.GetStudentsAsync(null, null, null, 1, 100);
 
             await Task.WhenAll(monitorsTask, studentsTask);
             _monitors = monitorsTask.Result.Items;

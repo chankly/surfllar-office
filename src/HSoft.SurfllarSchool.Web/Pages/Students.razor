@@ -20,6 +20,12 @@
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <input type="text" placeholder="Nombre" @bind="_filterName" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
             <input type="text" placeholder="Email" @bind="_filterEmail" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            <select @bind="_filterLevel" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                <option value="">Nivel: Todos</option>
+                <option value="Basic">Básico</option>
+                <option value="Intermediate">Intermedio</option>
+                <option value="Advanced">Avanzado</option>
+            </select>
             <div class="flex gap-2">
                 <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Filtrar</button>
                 <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="ClearFiltersAsync">Limpiar</button>
@@ -37,17 +43,18 @@
                         <th class="px-4 py-3">Email</th>
                         <th class="px-4 py-3">Nacimiento</th>
                         <th class="px-4 py-3">Teléfono</th>
+                        <th class="px-4 py-3">Nivel</th>
                         <th class="px-4 py-3 text-right">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @if (_loading)
                     {
-                        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Cargando alumnos...</td></tr>
+                        <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Cargando alumnos...</td></tr>
                     }
                     else if (_students.Count == 0)
                     {
-                        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No hay alumnos que mostrar.</td></tr>
+                        <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No hay alumnos que mostrar.</td></tr>
                     }
                     else
                     {
@@ -63,6 +70,7 @@
                                 <td class="px-4 py-3 text-slate-600">@student.Email</td>
                                 <td class="px-4 py-3 text-slate-600">@student.BirthDate.ToString("dd/MM/yyyy")</td>
                                 <td class="px-4 py-3 text-slate-600">@student.Phone</td>
+                                <td class="px-4 py-3 text-slate-600">@LevelLabel(student.Level)</td>
                                 <td class="px-4 py-3">
                                     <div class="flex justify-end gap-2">
                                         <a href="@($"/students/{student.Id}")" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Ver</a>
@@ -104,6 +112,14 @@
                     <InputText @bind-Value="_formPhone" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
                 </div>
             </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Nivel</label>
+                <InputSelect @bind-Value="_formLevel" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                    <option value="Basic">Básico</option>
+                    <option value="Intermediate">Intermedio</option>
+                    <option value="Advanced">Avanzado</option>
+                </InputSelect>
+            </div>
 
             <Alert Message="@_formError" />
 
@@ -124,6 +140,7 @@
 
     private string? _filterName;
     private string? _filterEmail;
+    private string _filterLevel = string.Empty;
 
     private string? _error;
     private string? _success;
@@ -136,6 +153,7 @@
     private string _formEmail = string.Empty;
     private string _formBirthDate = string.Empty;
     private string _formPhone = string.Empty;
+    private string _formLevel = "Basic";
 
     protected override Task OnInitializedAsync() => LoadAsync(1);
 
@@ -145,7 +163,7 @@
         _error = null;
         try
         {
-            var response = await ApiClient.GetStudentsAsync(_filterEmail, _filterName, page, _pageSize);
+            var response = await ApiClient.GetStudentsAsync(_filterEmail, _filterName, _filterLevel, page, _pageSize);
             _students = response.Items;
             _page = response.Page;
             _totalCount = response.TotalCount;
@@ -170,6 +188,7 @@
     {
         _filterName = null;
         _filterEmail = null;
+        _filterLevel = string.Empty;
         _success = null;
         return LoadAsync(1);
     }
@@ -181,6 +200,7 @@
         _formEmail = string.Empty;
         _formBirthDate = string.Empty;
         _formPhone = string.Empty;
+        _formLevel = "Basic";
         _formError = null;
         _showForm = true;
     }
@@ -203,12 +223,18 @@
             return;
         }
 
+        if (!IsValidLevel(_formLevel))
+        {
+            _formError = "El nivel no es válido.";
+            return;
+        }
+
         _saving = true;
         try
         {
             var surnames = string.IsNullOrWhiteSpace(_formSurnames) ? null : _formSurnames.Trim();
             var phone = string.IsNullOrWhiteSpace(_formPhone) ? null : _formPhone.Trim();
-            await ApiClient.CreateStudentAsync(new CreateStudentRequest(_formName.Trim(), surnames, _formEmail.Trim(), birthDate, phone));
+            await ApiClient.CreateStudentAsync(new CreateStudentRequest(_formName.Trim(), surnames, _formEmail.Trim(), birthDate, phone, _formLevel));
             _success = "Alumno creado.";
             _showForm = false;
             await LoadAsync(1);
@@ -222,4 +248,14 @@
             _saving = false;
         }
     }
+
+    private static bool IsValidLevel(string level) => level is "Basic" or "Intermediate" or "Advanced";
+
+    private static string LevelLabel(string level) => level switch
+    {
+        "Basic" => "Básico",
+        "Intermediate" => "Intermedio",
+        "Advanced" => "Avanzado",
+        _ => level
+    };
 }

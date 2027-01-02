@@ -27,7 +27,7 @@ namespace HSoft.SurfllarSchool.Application.Commands.Students
             if (await _studentRepository.EmailExistsAsync(email, student.Id, cancellationToken))
                 return Result.Failure<Guid, AppError>(AppError.Conflict("A student with the specified email already exists."));
 
-            student.Update(data.Name, data.Surnames, email, data.BirthDate, data.Phone);
+            student.Update(data.Name, data.Surnames, email, data.BirthDate, data.Phone, data.Level!.Value);
             await _studentRepository.Update(student);
 
             return Result.Success<Guid, AppError>(student.Id);

@@ -19,6 +19,7 @@ namespace HSoft.SurfllarSchool.Persistence.Configurations
             builder.Property(x => x.Email).IsRequired().HasMaxLength(256);
             builder.Property(x => x.BirthDate).IsRequired();
             builder.Property(x => x.Phone).HasMaxLength(50);
+            builder.Property(x => x.Level).IsRequired();
             builder.Property(x => x.CreatedAt).IsRequired();
 
             builder.HasIndex(x => x.Email)

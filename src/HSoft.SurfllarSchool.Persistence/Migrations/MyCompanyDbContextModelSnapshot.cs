@@ -155,6 +155,9 @@ namespace HSoft.SurfllarSchool.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<int>("Level")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -378,13 +381,15 @@ namespace HSoft.SurfllarSchool.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("HSoft.SurfllarSchool.Domain.Entities.SurfClasses.SurfClass", null)
+                    b.HasOne("HSoft.SurfllarSchool.Domain.Entities.SurfClasses.SurfClass", "SurfClass")
                         .WithMany("Enrollments")
                         .HasForeignKey("SurfClassId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Student");
+
+                    b.Navigation("SurfClass");
                 });
 
             modelBuilder.Entity("HSoft.SurfllarSchool.Domain.Entities.SurfClasses.SurfClass", b =>

@@ -12,6 +12,8 @@ namespace HSoft.SurfllarSchool.Application.Validators.Models
             RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
             RuleFor(x => x.BirthDate).NotEmpty();
             RuleFor(x => x.Phone).MaximumLength(50);
+            RuleFor(x => x.Level).NotNull();
+            RuleFor(x => x.Level).IsInEnum().When(x => x.Level.HasValue);
         }
     }
 }

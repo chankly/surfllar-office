@@ -137,7 +137,7 @@ Se sustituye el esquema de la plantilla basado en JWT + introspección OAuth2 (D
 | Entidad | Tabla | Notas |
 |---|---|---|
 | `Monitor` | `Monitors` | PK compartida con `AspNetUsers.Id`; soft delete |
-| `Student` | `Students` | `BirthDate` como `date` |
+| `Student` | `Students` | `BirthDate` como `date`; `Level` entero NOT NULL (por defecto `0` = `Basic`) |
 | `SurfClass` | `SurfClasses` | FK a `Monitors`; soft delete |
 | `Enrollment` | `Enrollments` | FKs a `SurfClasses` y `Students` |
 | `Attachment` | `Attachments` | FK a `Enrollments`; binario fuera de la BD |
@@ -180,7 +180,7 @@ Todas las rutas de negocio van bajo `/api` y requieren bearer token. Convención
 | Método y ruta | Descripción |
 |---|---|
 | `POST /api/students` | Alta de alumno |
-| `GET /api/students?email=&name=&page=&pageSize=` | Listado paginado |
+| `GET /api/students?email=&name=&level=&page=&pageSize=` | Listado paginado con filtros opcionales por nombre, email y nivel |
 | `GET /api/students/{id}` | Consulta por id |
 | `PUT /api/students/{id}` | Edición de alumno |
 | `PUT /api/students/{id}/photo` | Subir o reemplazar foto (`multipart/form-data`, campo `file`) |
@@ -266,7 +266,7 @@ Códigos de error relevantes: `400` validación/regla de negocio, `401` sin toke
 - Proyecto `src/HSoft.SurfllarSchool.Web` (`Microsoft.NET.Sdk.BlazorWebAssembly`, `net10.0`), añadido a la solución, con perfil de desarrollo `http://localhost:5095`. La URL base de la API se configura en `wwwroot/appsettings.json` (`ApiBaseUrl`, por defecto `http://localhost:5094`).
 - **Estilos**: Tailwind CSS v4 mediante `package.json`/`package-lock.json` (`tailwindcss` + `@tailwindcss/cli`), entrada `Styles/app.css` y salida generada `wwwroot/css/app.css` (ignorada por git). Un target MSBuild `BuildTailwindCss` ejecuta `npm ci`/`npm install` si falta `node_modules` y `npm run css:build` antes de cada `Build`; en desarrollo se puede usar `npm run css:watch`.
 - **Autenticación**: `AuthService` llama a `POST /identity/login` y `POST /identity/refresh` mediante un `HttpClient` sin handler de autenticación; `TokenStore` guarda access token, refresh token y email en `localStorage` a través de `wwwroot/js/app.js`. `MonitorAuthenticationStateProvider` expone el estado a `AuthorizeRouteView`; `AuthTokenHandler` añade `Authorization: Bearer` a las llamadas del `ApiClient` y, ante un `401`, renueva el token y reintenta una vez; si falla, limpia la sesión y redirige a `/login`. La aplicación no expone registro ni recuperación de contraseña.
-- **Rutas y pantallas**: `/login` (layout vacío, `[AllowAnonymous]`), `/` redirige a `/classes`, `/classes` (listado filtrable y paginado, alta y baja), `/classes/{id}` (datos de la clase, reservas con alta de alumno, estado, comentario y adjuntos), `/students` (listado filtrable y paginado, alta en modal y botón `Ver`) y `/students/{id}` (ficha del alumno con datos e imagen, edición inline mediante `Modificar`, cambio/borrado de foto y clases del alumno en collapse con fondo alterno, comentario y adjuntos descargables y, en modo edición, edición de comentario y subida de adjuntos) y `/monitors` (listado, alta, baja y foto). La UI está en español y el código en inglés.
+- **Rutas y pantallas**: `/login` (layout vacío, `[AllowAnonymous]`), `/` redirige a `/classes`, `/classes` (listado filtrable y paginado, alta y baja), `/classes/{id}` (datos de la clase, reservas con alta de alumno, estado, comentario y adjuntos), `/students` (listado filtrable por nombre, email y nivel, paginado, con columna de nivel, alta en modal con desplegable de nivel y botón `Ver`) y `/students/{id}` (ficha del alumno con datos —incluido el nivel— e imagen, edición inline mediante `Modificar`, cambio/borrado de foto y clases del alumno en collapse con fondo alterno, comentario y adjuntos descargables y, en modo edición, edición de comentario y subida de adjuntos) y `/monitors` (listado, alta, baja y foto). La UI está en español y el código en inglés.
 - **Layout adaptativo**: `MainLayout` con barra lateral fija en escritorio (`lg:`), cabecera con botón de menú y panel deslizante con overlay en móvil, además de cierre de sesión. Componentes reutilizables: `Alert`, `Modal`, `Pagination`, `PhotoAvatar`, `PhotoDialog`, `RedirectToLogin`.
 - **Archivos autenticados**: las fotos se descargan con `ApiClient.GetPhotoAsync` y se muestran como data URL; los adjuntos se descargan con `ApiClient.DownloadAttachmentAsync` y se guardan en cliente mediante `surfllar.downloadBase64`.
 - **CORS**: `CorsOptions` (`Cors:AllowedOrigins`) dentro de `ApplicationOptions`; la API registra la política `Frontend` con `WithOrigins(...).AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("Content-Disposition")` y `app.UseCors("Frontend")` antes de autenticación. En Development se permiten `http://localhost:5095` y `https://localhost:7095`.

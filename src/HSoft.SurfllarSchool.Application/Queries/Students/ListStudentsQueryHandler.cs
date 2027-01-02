@@ -23,6 +23,7 @@ namespace HSoft.SurfllarSchool.Application.Queries.Students
             var (items, totalCount) = await _studentRepository.ListAsync(
                 request.Email,
                 request.Name,
+                request.Level,
                 request.Page,
                 request.PageSize,
                 cancellationToken);
@@ -36,6 +37,7 @@ namespace HSoft.SurfllarSchool.Application.Queries.Students
                     s.Email,
                     s.BirthDate,
                     s.Phone,
+                    s.Level,
                     s.CreatedAt))
                 .ToList();
 

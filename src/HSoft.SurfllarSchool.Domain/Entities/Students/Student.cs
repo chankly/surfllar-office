@@ -1,4 +1,5 @@
 using HSoft.SurfllarSchool.Domain.Entities.Enrollments;
+using HSoft.SurfllarSchool.Domain.Enumerations;
 using HSoft.SurfllarSchool.Domain.Primitives;
 
 namespace HSoft.SurfllarSchool.Domain.Entities.Students
@@ -13,6 +14,7 @@ namespace HSoft.SurfllarSchool.Domain.Entities.Students
         public string Email { get; private set; } = string.Empty;
         public DateOnly BirthDate { get; private set; }
         public string? Phone { get; private set; }
+        public StudentLevel Level { get; private set; }
         public DateTime CreatedAt { get; private set; }
 
         public IReadOnlyCollection<Enrollment> Enrollments => _enrollments.AsReadOnly();
@@ -28,6 +30,7 @@ namespace HSoft.SurfllarSchool.Domain.Entities.Students
             string email,
             DateOnly birthDate,
             string? phone,
+            StudentLevel level,
             DateTime createdAtUtc)
         {
             return new Student(id)
@@ -38,6 +41,7 @@ namespace HSoft.SurfllarSchool.Domain.Entities.Students
                 Email = NormalizeEmail(email),
                 BirthDate = birthDate,
                 Phone = NormalizeOptional(phone),
+                Level = level,
                 CreatedAt = EnsureUtc(createdAtUtc)
             };
         }
@@ -47,13 +51,15 @@ namespace HSoft.SurfllarSchool.Domain.Entities.Students
             string? surnames,
             string email,
             DateOnly birthDate,
-            string? phone)
+            string? phone,
+            StudentLevel level)
         {
             Name = name.Trim();
             Surnames = NormalizeOptional(surnames);
             Email = NormalizeEmail(email);
             BirthDate = birthDate;
             Phone = NormalizeOptional(phone);
+            Level = level;
         }
 
         public void SetPhoto(string? photo)

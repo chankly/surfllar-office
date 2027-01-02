@@ -9,6 +9,7 @@ namespace HSoft.SurfllarSchool.Application.Validators.Models
         {
             RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
             RuleFor(x => x.PageSize).InclusiveBetween(1, 100);
+            RuleFor(x => x.Level).IsInEnum().When(x => x.Level.HasValue);
         }
     }
 }
