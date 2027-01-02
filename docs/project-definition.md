@@ -32,7 +32,8 @@ El servicio expone endpoints REST que consumirá un frontend posterior (aplicaci
 - Registro público, recuperación de contraseña, confirmación de email y 2FA.
 - Borrado de alumnos.
 - Edición de clases salvo el precio (solo alta, listado, borrado y edición del precio).
-- Cálculo de rentabilidad y comparación de ingresos y gastos (los gastos se registran para esa futura funcionalidad).
+- Encuestas de satisfacción o valoraciones de alumnos (la repetición de alumnos es la aproximación usada en estadísticas).
+- Exportaciones de estadísticas y comparativas entre años.
 - Catálogo gestionado de spots (el spot es texto libre).
 - Almacenamiento de adjuntos en la nube (se guarda en disco local).
 - Notificaciones, pagos reales o integración con pasarelas de pago (el estado de pago es manual).
@@ -57,6 +58,7 @@ El servicio expone endpoints REST que consumirá un frontend posterior (aplicaci
 | Adjunto | `Attachment` | Foto o vídeo asociado a una reserva |
 | Gasto | `Expense` | Gasto de la escuela |
 | Tipo de gasto | `ExpenseType` | Tipo de gasto (`Planned`, `Unplanned`) |
+| Estadísticas | `Statistics` | Métricas agregadas del negocio por rango de fechas |
 
 Todas las entidades tienen identificador `Id` de tipo `Guid`. Las entidades de dominio tienen propiedades con setter privado y fábrica estática `Create(...)`.
 
@@ -260,6 +262,16 @@ Reglas:
 - **UC-GA-03 Edición de gasto**: `PUT /api/expenses/{id}` actualiza `Description`, `ExpenseDate`, `Amount` y `Type` de un gasto no eliminado con las mismas validaciones del alta; `404` si no existe o está eliminado.
 - **UC-GA-04 Borrado lógico de gasto**: `DELETE /api/expenses/{id}` marca el gasto como eliminado (`DeletedAt`, `DeletedByMonitorId`); `404` si no existe o ya está eliminado.
 
+### 5.7 Estadísticas
+
+- **UC-ES-01 Consultar estadísticas por rango de fechas**: `GET /api/statistics?from=&to=` devuelve las métricas agregadas del rango inclusivo de días UTC (`from` y `to` obligatorios; `400` si faltan, son inválidos o `from > to`):
+  - ingresos: suma de `Price × reservas en CompletedAndPaid o PaidPendingCompletion` de las clases no eliminadas con `ScheduledAt` en el rango;
+  - gastos: suma de `Amount` de los gastos no eliminados con `ExpenseDate` en el rango; beneficio = ingresos − gastos;
+  - serie temporal continua con granularidad diaria (≤31 días), semanal (≤120 días) o mensual (resto), con tramos sin datos a 0;
+  - distribución de reservas por los cinco estados y porcentaje de cancelaciones (`Cancelled / total`, 2 decimales);
+  - alumnos activos (≥1 reserva no cancelada en el rango) y alumnos que repiten (≥2 reservas no canceladas), con porcentaje de repetición (2 decimales);
+  - ingresos por monitor y por spot, ordenados de mayor a menor ingreso y solo con importe mayor que 0.
+
 ## 6. Decisiones funcionales y supuestos
 
 Decisiones confirmadas con el propietario:
@@ -274,6 +286,7 @@ Decisiones confirmadas con el propietario:
 - Fotos de perfil de monitores y alumnos como archivos en disco con nombre único (`Guid` + extensión) por área (`monitors`/`students`), subidos vía `PUT /api/{...}/{id}/photo`, descargados vía `GET` y eliminados vía `DELETE`; en BD `Photo` guarda solo el nombre del archivo y la API expone la URL del endpoint. Se reutilizan `IFileStorage` (por área) y los límites/tipos configurables de `StorageOptions`.
 - Alumnos: alta, listado, consulta y edición; sin borrado.
 - Gastos: alta, listado con filtros por rango de fechas y tipo, edición y borrado lógico; el listado incluye la suma de importes filtrados.
+- Estadísticas: consulta agregada por rango de fechas con ingresos, gastos, beneficio, serie temporal adaptativa, estados de reserva, repetición de alumnos e ingresos por monitor y spot; la repetición aproxima el «les ha gustado» al no existir encuestas.
 - Listados paginados y filtros por coincidencia parcial.
 - Alta de monitor autenticada (registro público deshabilitado) + seed del primer monitor.
 - Fechas en UTC; rango de días del listado de clases interpretado en UTC.
@@ -289,3 +302,4 @@ Interpretaciones adoptadas (pendientes de confirmar si no se indicó lo contrari
 7. El filtro `level` del listado de alumnos es por coincidencia exacta del valor del enum.
 8. El filtro `type` del listado de gastos es por coincidencia exacta y `totalAmount` se calcula sobre todos los gastos filtrados, no solo sobre la página devuelta.
 9. El importe de un gasto debe ser estrictamente mayor que 0; los gastos se ordenan por fecha descendente con desempate por fecha de alta descendente.
+10. En estadísticas, el rango se aplica por fecha UTC de `ScheduledAt` en clases no eliminadas y por `ExpenseDate` en gastos no eliminados; los porcentajes se redondean a 2 decimales; los alumnos con solo reservas canceladas no cuentan como activos; las semanas empiezan en lunes UTC y los desgloses por spot agrupan por el texto del spot con `Trim`.

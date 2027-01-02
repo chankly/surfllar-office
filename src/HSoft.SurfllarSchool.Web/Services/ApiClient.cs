@@ -3,6 +3,7 @@ using HSoft.SurfllarSchool.Web.Models.Common;
 using HSoft.SurfllarSchool.Web.Models.Enrollments;
 using HSoft.SurfllarSchool.Web.Models.Expenses;
 using HSoft.SurfllarSchool.Web.Models.Monitors;
+using HSoft.SurfllarSchool.Web.Models.Statistics;
 using HSoft.SurfllarSchool.Web.Models.Students;
 using Microsoft.AspNetCore.Components.Forms;
 using System.Net.Http.Headers;
@@ -174,6 +175,11 @@ namespace HSoft.SurfllarSchool.Web.Services
 
         public Task DeleteExpenseAsync(Guid id, CancellationToken cancellationToken = default) =>
             SendWithoutContentAsync(HttpMethod.Delete, $"api/expenses/{id}", cancellationToken);
+
+        public Task<StatisticsResponse> GetStatisticsAsync(string? from, string? to, CancellationToken cancellationToken = default) =>
+            GetAsync<StatisticsResponse>(
+                BuildQuery("api/statistics", ("from", from), ("to", to)),
+                cancellationToken);
 
         private async Task<T> GetAsync<T>(string url, CancellationToken cancellationToken)
         {
