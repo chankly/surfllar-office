@@ -18,6 +18,7 @@
     <Exec Command="npm ci --no-audit --no-fund" Condition="!Exists('node_modules') And Exists('package-lock.json')" />
     <Exec Command="npm install --no-audit --no-fund" Condition="!Exists('node_modules') And !Exists('package-lock.json')" />
     <Exec Command="npm run css:build" />
+    <Exec Command="npm run libs:copy" />
   </Target>
 
 </Project>

@@ -3,10 +3,14 @@
   "private": true,
   "scripts": {
     "css:build": "tailwindcss -i ./Styles/app.css -o ./wwwroot/css/app.css --minify",
-    "css:watch": "tailwindcss -i ./Styles/app.css -o ./wwwroot/css/app.css --watch"
+    "css:watch": "tailwindcss -i ./Styles/app.css -o ./wwwroot/css/app.css --watch",
+    "libs:copy": "node -e \"const fs=require('fs'); fs.mkdirSync('wwwroot/lib',{recursive:true}); fs.copyFileSync('node_modules/chart.js/dist/chart.umd.min.js','wwwroot/lib/chart.umd.min.js');\""
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
     "tailwindcss": "^4.3.5"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.5"
   }
 }
