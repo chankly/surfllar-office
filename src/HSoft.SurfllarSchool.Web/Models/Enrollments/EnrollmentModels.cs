@@ -14,6 +14,7 @@ namespace HSoft.SurfllarSchool.Web.Models.Enrollments
         Guid StudentId,
         string StudentName,
         string? StudentSurnames,
+        string? StudentPhoto,
         string Status,
         string? Comment,
         List<AttachmentDto> Attachments);

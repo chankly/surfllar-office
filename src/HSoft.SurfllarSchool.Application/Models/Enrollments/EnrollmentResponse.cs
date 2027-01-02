@@ -8,6 +8,7 @@ namespace HSoft.SurfllarSchool.Application.Models.Enrollments
         Guid StudentId,
         string StudentName,
         string? StudentSurnames,
+        string? StudentPhoto,
         EnrollmentStatus Status,
         string? Comment,
         IReadOnlyList<AttachmentResponse> Attachments);

@@ -38,6 +38,7 @@ namespace HSoft.SurfllarSchool.Application.Queries.Enrollments
                     e.StudentId,
                     e.Student.Name,
                     e.Student.Surnames,
+                    e.Student.Photo is null ? null : $"/api/students/{e.StudentId}/photo",
                     e.Status,
                     e.Comment,
                     e.Attachments
