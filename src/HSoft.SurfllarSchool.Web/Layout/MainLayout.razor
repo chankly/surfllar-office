@@ -4,86 +4,162 @@
 @inject NavigationManager Navigation
 
 <div class="min-h-screen bg-slate-100">
-    <header class="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
-        <button type="button" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100" @onclick="OpenSidebar" aria-label="Abrir menú">
+    <header class="fixed inset-x-0 top-0 z-40 flex h-16 items-center border-b border-slate-200 bg-white shadow-sm">
+        <div class="hidden h-full w-64 shrink-0 items-center gap-3 border-r border-slate-800 bg-slate-900 px-5 lg:flex">
+            <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500 text-base font-bold text-white shadow-md">S</div>
+            <div>
+                <p class="text-sm font-bold tracking-tight text-white">Surfllar School</p>
+                <p class="text-[11px] text-slate-400">Panel de monitores</p>
+            </div>
+        </div>
+
+        <button type="button" class="ml-3 rounded-lg p-2 text-slate-600 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900 lg:hidden" @onclick="OpenSidebar" aria-label="Abrir menú">
             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
         </button>
-        <span class="font-semibold text-slate-900">Surfllar School</span>
-        <button type="button" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100" @onclick="LogoutAsync" aria-label="Cerrar sesión">
-            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12H3m0 0 4-4m-4 4 4 4M13 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
-            </svg>
-        </button>
+        <span class="ml-2 text-sm font-bold tracking-tight text-slate-900 lg:hidden">Surfllar School</span>
+
+        <nav class="hidden min-w-0 flex-1 items-center gap-2 px-4 text-sm sm:flex sm:px-6" aria-label="Migas de pan">
+            <a href="/classes" class="font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-700">Inicio</a>
+            @if (!string.IsNullOrEmpty(_sectionLabel))
+            {
+                <span class="text-slate-300">/</span>
+                @if (string.IsNullOrEmpty(_detailLabel))
+                {
+                    <span class="truncate font-semibold text-slate-700">@_sectionLabel</span>
+                }
+                else
+                {
+                    <a href="@_sectionPath" class="font-medium text-indigo-600 transition-all duration-200 hover:text-indigo-700">@_sectionLabel</a>
+                    <span class="text-slate-300">/</span>
+                    <span class="truncate font-semibold text-slate-700">@_detailLabel</span>
+                }
+            }
+        </nav>
+
+        <div class="ml-auto flex items-center gap-3 px-4 sm:px-6">
+            <AuthorizeView>
+                <Authorized Context="auth">
+                    <p class="hidden max-w-[14rem] truncate text-sm font-semibold text-slate-700 sm:block">@auth.User.Identity?.Name</p>
+                </Authorized>
+            </AuthorizeView>
+            <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-700 hover:shadow-md" @onclick="LogoutAsync">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12H3m0 0 4-4m-4 4 4 4M13 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+                </svg>
+                <span class="hidden sm:inline">Cerrar sesión</span>
+            </button>
+        </div>
     </header>
 
     @if (_sidebarOpen)
     {
-        <div class="fixed inset-0 z-30 bg-slate-900/50 lg:hidden" @onclick="CloseSidebar"></div>
+        <div class="fixed inset-0 z-30 bg-slate-900/60 backdrop-blur-sm lg:hidden" @onclick="CloseSidebar"></div>
     }
 
-    <aside class="@(_sidebarOpen ? "translate-x-0" : "-translate-x-full") fixed inset-y-0 left-0 z-40 flex w-64 transform flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:translate-x-0">
-        <div class="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
-            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-600 text-base font-bold text-white">S</div>
-            <div>
-                <p class="text-sm font-bold text-slate-900">Surfllar School</p>
-                <p class="text-xs text-slate-500">Panel de monitores</p>
-            </div>
-        </div>
-
-        <nav class="flex-1 space-y-1 px-3 py-4">
+    <aside class="@(_sidebarOpen ? "translate-x-0" : "-translate-x-full") fixed bottom-0 left-0 top-16 z-30 flex w-64 transform flex-col border-r border-slate-800 bg-slate-900 transition-transform duration-200 lg:translate-x-0">
+        <p class="px-5 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-widest text-slate-500">Principal</p>
+        <nav class="flex-1 space-y-1 px-3">
             <a href="/classes" @onclick='() => NavigateToAsync("/classes")' @onclick:preventDefault="true" class="@NavClass("/classes")">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                @if (IsActive("/classes"))
+                {
+                    <span class="absolute inset-y-1.5 left-0 w-1 rounded-full bg-indigo-400"></span>
+                }
+                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
                 </svg>
                 Clases
             </a>
             <a href="/students" @onclick='() => NavigateToAsync("/students")' @onclick:preventDefault="true" class="@NavClass("/students")">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                @if (IsActive("/students"))
+                {
+                    <span class="absolute inset-y-1.5 left-0 w-1 rounded-full bg-indigo-400"></span>
+                }
+                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0" />
                 </svg>
                 Alumnos
             </a>
             <a href="/monitors" @onclick='() => NavigateToAsync("/monitors")' @onclick:preventDefault="true" class="@NavClass("/monitors")">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                @if (IsActive("/monitors"))
+                {
+                    <span class="absolute inset-y-1.5 left-0 w-1 rounded-full bg-indigo-400"></span>
+                }
+                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 3 4 7v5c0 4.4 3.4 8.4 8 9 4.6-.6 8-4.6 8-9V7l-8-4Z" />
                 </svg>
                 Monitores
             </a>
         </nav>
 
-        <div class="border-t border-slate-200 p-4">
-            <AuthorizeView>
-                <Authorized Context="auth">
-                    <p class="truncate text-sm font-medium text-slate-800">@auth.User.Identity?.Name</p>
-                </Authorized>
-            </AuthorizeView>
-            <button type="button" class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="LogoutAsync">
-                Cerrar sesión
-            </button>
+        <div class="border-t border-slate-800 px-5 py-4">
+            <p class="text-xs text-slate-500">Surfllar School</p>
+            <p class="text-[11px] text-slate-600">Gestión de clases y alumnos</p>
         </div>
     </aside>
 
-    <div class="lg:pl-64">
-        <main class="px-4 pb-12 pt-20 sm:px-6 lg:px-8 lg:pt-8">
+    <div class="pt-16 lg:pl-64">
+        <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             @Body
         </main>
+
+        <footer class="border-t border-slate-200 bg-white px-4 py-4 text-center text-xs text-slate-500 sm:px-6 lg:px-8">
+            <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-1 sm:flex-row">
+                <span>© @DateTime.UtcNow.Year Surfllar School</span>
+                <span>Panel de gestión</span>
+            </div>
+        </footer>
     </div>
 </div>
 
 @code {
     private bool _sidebarOpen;
+    private string _sectionLabel = string.Empty;
+    private string _sectionPath = string.Empty;
+    private string _detailLabel = string.Empty;
 
     protected override void OnInitialized()
     {
         Navigation.LocationChanged += OnLocationChanged;
+        UpdateBreadcrumb();
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         _sidebarOpen = false;
+        UpdateBreadcrumb();
         StateHasChanged();
+    }
+
+    private void UpdateBreadcrumb()
+    {
+        var relative = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?')[0].Trim('/');
+
+        if (relative.StartsWith("/classes", StringComparison.OrdinalIgnoreCase))
+        {
+            _sectionLabel = "Clases";
+            _sectionPath = "/classes";
+            _detailLabel = relative.Length > "/classes".Length ? "Detalle de clase" : string.Empty;
+        }
+        else if (relative.StartsWith("/students", StringComparison.OrdinalIgnoreCase))
+        {
+            _sectionLabel = "Alumnos";
+            _sectionPath = "/students";
+            _detailLabel = relative.Length > "/students".Length ? "Ficha del alumno" : string.Empty;
+        }
+        else if (relative.StartsWith("/monitors", StringComparison.OrdinalIgnoreCase))
+        {
+            _sectionLabel = "Monitores";
+            _sectionPath = "/monitors";
+            _detailLabel = string.Empty;
+        }
+        else
+        {
+            _sectionLabel = string.Empty;
+            _sectionPath = string.Empty;
+            _detailLabel = string.Empty;
+        }
     }
 
     private void OpenSidebar() => _sidebarOpen = true;
@@ -103,15 +179,18 @@
         Navigation.NavigateTo("/login", replace: true);
     }
 
-    private string NavClass(string path)
+    private bool IsActive(string path)
     {
         var relative = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?')[0].Trim('/');
-        var active = relative.Equals(path, StringComparison.OrdinalIgnoreCase)
+        return relative.Equals(path, StringComparison.OrdinalIgnoreCase)
             || relative.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase);
+    }
 
-        return active
-            ? "flex items-center gap-3 rounded-lg bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-700"
-            : "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900";
+    private string NavClass(string path)
+    {
+        return IsActive(path)
+            ? "relative flex items-center gap-3 rounded-lg bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-950/40 transition-all duration-200"
+            : "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-all duration-200 hover:bg-slate-800 hover:text-white";
     }
 
     public void Dispose()

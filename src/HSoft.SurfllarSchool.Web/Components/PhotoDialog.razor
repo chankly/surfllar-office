@@ -1,5 +1,5 @@
 <Modal Visible="Visible" Title="@Title" OnClose="OnClose">
-    <div class="space-y-4">
+    <div class="space-y-5">
         <div class="flex justify-center">
             <PhotoAvatar PhotoUrl="@PhotoUrl" Name="@Name" SizeClass="h-28 w-28 text-3xl" />
         </div>
@@ -7,17 +7,17 @@
         <Alert Message="@ErrorMessage" />
 
         <div>
-            <label class="block text-sm font-medium text-slate-700">Subir foto</label>
-            <InputFile OnChange="HandleFileChangedAsync" disabled="@Busy" class="mt-1 block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-sky-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-sky-700 hover:file:bg-sky-100" accept="image/*" />
-            <p class="mt-1 text-xs text-slate-500">JPG, PNG, WebP o GIF. Máximo 10 MB.</p>
+            <label class="mb-1.5 block text-sm font-semibold text-slate-700">Subir foto</label>
+            <InputFile OnChange="HandleFileChangedAsync" disabled="@Busy" class="mt-1 block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 transition-all duration-200 hover:file:bg-indigo-100" accept="image/*" />
+            <p class="mt-1.5 text-xs text-slate-500">JPG, PNG, WebP o GIF. Máximo 10 MB.</p>
         </div>
 
         <div class="flex flex-wrap justify-end gap-2">
             @if (!string.IsNullOrWhiteSpace(PhotoUrl))
             {
-                <button type="button" disabled="@Busy" class="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50" @onclick="DeleteAsync">Eliminar foto</button>
+                <button type="button" disabled="@Busy" class="rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-medium text-rose-600 shadow-sm transition-all duration-200 hover:bg-rose-50 disabled:opacity-50" @onclick="DeleteAsync">Eliminar foto</button>
             }
-            <button type="button" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800" @onclick="CloseAsync">Cerrar</button>
+            <button type="button" class="rounded-lg bg-slate-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-slate-700" @onclick="CloseAsync">Cerrar</button>
         </div>
     </div>
 </Modal>
