@@ -2,7 +2,7 @@
 
 @if (!string.IsNullOrWhiteSpace(PhotoUrl))
 {
-    <div class="@SizeClass overflow-hidden rounded-full bg-slate-200 ring-1 ring-slate-200">
+    <div class="@SizeClass overflow-hidden rounded-full bg-slate-200 shadow-sm ring-2 ring-white">
         @if (!string.IsNullOrWhiteSpace(_dataUrl))
         {
             <img src="@_dataUrl" alt="@Name" class="h-full w-full object-cover" />
@@ -15,7 +15,7 @@
 }
 else
 {
-    <div class="@SizeClass flex items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-500 ring-1 ring-slate-200">
+    <div class="@SizeClass flex items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700 shadow-sm ring-2 ring-white">
         @Initials
     </div>
 }

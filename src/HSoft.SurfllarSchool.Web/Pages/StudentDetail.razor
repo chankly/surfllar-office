@@ -7,8 +7,13 @@
 
 <div class="space-y-6">
     <div>
-        <a href="/students" class="text-sm font-medium text-sky-700 hover:text-sky-800">← Volver a Alumnos</a>
-        <h1 class="mt-2 text-2xl font-bold text-slate-900">Ficha del alumno</h1>
+        <a href="/students" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 transition-all duration-200 hover:text-indigo-700">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            Volver a Alumnos
+        </a>
+        <h1 class="mt-3 text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">Ficha del alumno</h1>
     </div>
 
     <Alert Message="@_error" />
@@ -16,24 +21,25 @@
 
     @if (_loading && _student is null)
     {
-        <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">Cargando alumno...</div>
+        <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-md">Cargando alumno...</div>
     }
     else if (_student is not null)
     {
         <EditForm Model="this" OnValidSubmit="SaveAsync">
             <div class="grid gap-6 lg:grid-cols-3">
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
-                    <div class="flex items-start justify-between gap-4">
+                <div class="overflow-hidden rounded-xl border border-slate-200 border-t-4 border-t-indigo-500 bg-white shadow-md transition-shadow duration-200 hover:shadow-lg lg:col-span-2">
+                    <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
                         <div>
-                            <h2 class="text-lg font-semibold text-slate-900">Datos del alumno</h2>
-                            <p class="mt-1 text-sm text-slate-500">@_student.Name @_student.Surnames</p>
+                            <h2 class="text-lg font-bold tracking-tight text-slate-800">Datos del alumno</h2>
+                            <p class="mt-0.5 text-sm text-slate-500">@_student.Name @_student.Surnames</p>
                         </div>
                         @if (!_editing)
                         {
-                            <button type="button" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700" @onclick="StartEdit">Modificar</button>
+                            <button type="button" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-700 hover:shadow-md" @onclick="StartEdit">Modificar</button>
                         }
                     </div>
 
+                    <div class="p-5">
                     <Alert Message="@_formError" />
 
                     @if (_editing)
@@ -41,27 +47,27 @@
                         <div class="mt-6 grid gap-4 sm:grid-cols-2">
                             <div>
                                 <label class="mb-1 block text-sm font-medium text-slate-700">Nombre</label>
-                                <InputText @bind-Value="_formName" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                                <InputText @bind-Value="_formName" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
                             </div>
                             <div>
                                 <label class="mb-1 block text-sm font-medium text-slate-700">Apellidos</label>
-                                <InputText @bind-Value="_formSurnames" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                                <InputText @bind-Value="_formSurnames" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
                             </div>
                             <div>
                                 <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
-                                <InputText type="email" @bind-Value="_formEmail" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                                <InputText type="email" @bind-Value="_formEmail" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
                             </div>
                             <div>
                                 <label class="mb-1 block text-sm font-medium text-slate-700">Fecha de nacimiento</label>
-                                <InputText type="date" @bind-Value="_formBirthDate" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                                <InputText type="date" @bind-Value="_formBirthDate" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
                             </div>
                             <div>
                                 <label class="mb-1 block text-sm font-medium text-slate-700">Teléfono</label>
-                                <InputText @bind-Value="_formPhone" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                                <InputText @bind-Value="_formPhone" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
                             </div>
                             <div>
                                 <label class="mb-1 block text-sm font-medium text-slate-700">Nivel</label>
-                                <InputSelect @bind-Value="_formLevel" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                                <InputSelect @bind-Value="_formLevel" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
                                     <option value="Basic">Básico</option>
                                     <option value="Intermediate">Intermedio</option>
                                     <option value="Advanced">Avanzado</option>
@@ -70,8 +76,8 @@
                         </div>
 
                         <div class="mt-6 flex justify-end gap-2 border-t border-slate-100 pt-4">
-                            <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="CancelEdit">Cancelar</button>
-                            <button type="submit" disabled="@_saving" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">@(_saving ? "Guardando..." : "Guardar cambios")</button>
+                            <button type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-all duration-200 hover:bg-slate-50" @onclick="CancelEdit">Cancelar</button>
+                            <button type="submit" disabled="@_saving" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-700 hover:shadow-md disabled:opacity-60">@(_saving ? "Guardando..." : "Guardar cambios")</button>
                         </div>
                     }
                     else
@@ -103,51 +109,59 @@
                             </div>
                         </dl>
                     }
+                    </div>
                 </div>
 
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md transition-shadow duration-200 hover:shadow-lg">
+                    <div class="border-b border-slate-100 px-5 py-4">
+                        <h2 class="text-lg font-bold tracking-tight text-slate-800">Foto</h2>
+                    </div>
+                    <div class="p-5">
                     <div class="flex flex-col items-center">
                         <PhotoAvatar PhotoUrl="@_student.Photo" Name="@_student.Name" SizeClass="h-44 w-44 text-4xl" />
 
                         @if (_editing)
                         {
                             <div class="mt-4 flex flex-col items-center gap-2">
-                                <label class="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                                <label class="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-all duration-200 hover:bg-slate-50">
                                     @(_photoBusy ? "Subiendo..." : "Cambiar foto")
                                     <InputFile class="sr-only" disabled="@_photoBusy" OnChange="UploadPhotoAsync" accept="image/*" />
                                 </label>
 
                                 @if (!string.IsNullOrWhiteSpace(_student.Photo))
                                 {
-                                    <button type="button" disabled="@_photoBusy" class="text-xs font-medium text-red-600 hover:text-red-700 disabled:opacity-50" @onclick="DeletePhotoAsync">Quitar foto</button>
+                                    <button type="button" disabled="@_photoBusy" class="text-xs font-semibold text-rose-600 transition-all duration-200 hover:text-rose-700 disabled:opacity-50" @onclick="DeletePhotoAsync">Quitar foto</button>
                                 }
                             </div>
                         }
 
                         <Alert Message="@_photoError" />
                     </div>
+                    </div>
                 </div>
             </div>
         </EditForm>
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 class="text-lg font-semibold text-slate-900">Clases del alumno</h2>
-            <p class="mt-1 text-sm text-slate-500">Historial de reservas con comentarios y adjuntos.</p>
-
+        <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md transition-shadow duration-200 hover:shadow-lg">
+            <div class="border-b border-slate-100 px-5 py-4">
+                <h2 class="text-lg font-bold tracking-tight text-slate-800">Clases del alumno</h2>
+                <p class="mt-0.5 text-sm text-slate-500">Historial de reservas con comentarios y adjuntos.</p>
+            </div>
+            <div class="p-5">
             @if (_enrollments.Count == 0)
             {
-                <p class="mt-4 rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">Este alumno todavía no tiene clases registradas.</p>
+                <p class="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">Este alumno todavía no tiene clases registradas.</p>
             }
             else
             {
-                <div class="mt-4 space-y-2">
+                <div class="space-y-3">
                     @for (var index = 0; index < _enrollments.Count; index++)
                     {
                         var enrollment = _enrollments[index];
                         var isExpanded = _expanded.Contains(enrollment.EnrollmentId);
-                        var rowBackground = index % 2 == 0 ? "bg-sky-50" : "bg-white";
-                        <div class="@rowBackground overflow-hidden rounded-lg border border-slate-200">
-                            <button type="button" class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-sky-100/70" @onclick="() => Toggle(enrollment.EnrollmentId)">
+                        var rowBackground = index % 2 == 0 ? "bg-indigo-50/70" : "bg-white";
+                        <div class="@rowBackground overflow-hidden rounded-xl border border-slate-200 transition-all duration-200">
+                            <button type="button" class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-all duration-200 hover:bg-indigo-100/60" @onclick="() => Toggle(enrollment.EnrollmentId)">
                                 <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                                     <span class="font-semibold text-slate-900">@enrollment.ScheduledAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
                                     <span class="text-sm text-slate-600">@enrollment.Spot</span>
@@ -166,7 +180,7 @@
                                         @if (_editing)
                                         {
                                             <div class="mt-2 flex flex-col gap-2 sm:flex-row">
-                                                <textarea rows="2" value="@GetComment(enrollment.EnrollmentId)" disabled="@_enrollmentBusy" @oninput="e => SetComment(enrollment.EnrollmentId, e.Value?.ToString())" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" placeholder="Sin comentario"></textarea>
+                                                <textarea rows="2" value="@GetComment(enrollment.EnrollmentId)" disabled="@_enrollmentBusy" @oninput="e => SetComment(enrollment.EnrollmentId, e.Value?.ToString())" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" placeholder="Sin comentario"></textarea>
                                                 <button type="button" disabled="@_enrollmentBusy" class="self-end rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60" @onclick="() => SaveCommentAsync(enrollment)">Guardar comentario</button>
                                             </div>
                                         }
@@ -181,7 +195,7 @@
                                             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Adjuntos</p>
                                             @if (_editing)
                                             {
-                                                <label class="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                                                <label class="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-all duration-200 hover:bg-slate-50">
                                                     @(_enrollmentBusy ? "Subiendo..." : "Subir adjunto")
                                                     <InputFile class="sr-only" disabled="@_enrollmentBusy" OnChange="e => UploadAttachmentAsync(enrollment.EnrollmentId, e)" />
                                                 </label>
@@ -210,6 +224,7 @@
                     }
                 </div>
             }
+            </div>
         </div>
     }
 </div>
@@ -506,10 +521,10 @@
         "Reserved" => "bg-sky-100 text-sky-700",
         "CompletedAndPaid" => "bg-emerald-100 text-emerald-700",
         "CompletedPendingPayment" => "bg-amber-100 text-amber-800",
-        "PaidPendingCompletion" => "bg-indigo-100 text-indigo-700",
-        "Cancelled" => "bg-red-100 text-red-700",
+        "PaidPendingCompletion" => "bg-violet-100 text-violet-700",
+        "Cancelled" => "bg-rose-100 text-rose-700",
         _ => "bg-slate-100 text-slate-700"
-    } + " inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium";
+    } + " inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold";
 
     private static string FormatSize(long sizeBytes) =>
         sizeBytes >= 1024 * 1024

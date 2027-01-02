@@ -8,27 +8,34 @@
 <PageTitle>Iniciar sesión · Surfllar School</PageTitle>
 
 <div class="flex min-h-screen items-center justify-center px-4 py-10">
-    <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl">
+    <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl ring-1 ring-white/10">
         <div class="mb-8 text-center">
-            <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-600 text-2xl font-bold text-white">S</div>
-            <h1 class="text-2xl font-bold text-slate-900">Surfllar School</h1>
+            <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-indigo-600 text-2xl font-bold text-white shadow-lg shadow-indigo-900/30">S</div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-800">Surfllar School</h1>
             <p class="mt-1 text-sm text-slate-500">Acceso para monitores</p>
         </div>
 
         <EditForm Model="this" OnValidSubmit="HandleLoginAsync">
-            <div class="space-y-4">
+            <div class="space-y-5">
                 <div>
-                    <label for="email" class="mb-1 block text-sm font-medium text-slate-700">Email</label>
-                    <InputText id="email" type="email" @bind-Value="_email" autocomplete="username" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                    <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-700">Email</label>
+                    <InputText id="email" type="email" @bind-Value="_email" autocomplete="username" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
                 </div>
                 <div>
-                    <label for="password" class="mb-1 block text-sm font-medium text-slate-700">Contraseña</label>
-                    <InputText id="password" type="password" @bind-Value="_password" autocomplete="current-password" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                    <label for="password" class="mb-1.5 block text-sm font-semibold text-slate-700">Contraseña</label>
+                    <InputText id="password" type="password" @bind-Value="_password" autocomplete="current-password" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
                 </div>
 
                 <Alert Message="@_error" />
 
-                <button type="submit" disabled="@_loading" class="flex w-full items-center justify-center rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60">
+                <button type="submit" disabled="@_loading" class="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:bg-indigo-700 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60">
+                    @if (_loading)
+                    {
+                        <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z"></path>
+                        </svg>
+                    }
                     @(_loading ? "Entrando..." : "Entrar")
                 </button>
             </div>

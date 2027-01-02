@@ -7,33 +7,56 @@
 <div class="space-y-6">
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Alumnos</h1>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">Alumnos</h1>
             <p class="mt-1 text-sm text-slate-500">Gestión de los alumnos de la escuela.</p>
         </div>
-        <button type="button" class="inline-flex items-center justify-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-700" @onclick="OpenCreate">Nuevo alumno</button>
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:bg-indigo-700 hover:shadow-lg" @onclick="OpenCreate">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5" />
+            </svg>
+            Nuevo alumno
+        </button>
     </div>
 
     <Alert Message="@_error" />
     <Alert Message="@_success" IsError="false" />
 
-    <form class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" @onsubmit="SearchAsync">
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <input type="text" placeholder="Nombre" @bind="_filterName" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
-            <input type="text" placeholder="Email" @bind="_filterEmail" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
-            <select @bind="_filterLevel" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
-                <option value="">Nivel: Todos</option>
-                <option value="Basic">Básico</option>
-                <option value="Intermediate">Intermedio</option>
-                <option value="Advanced">Avanzado</option>
-            </select>
-            <div class="flex gap-2">
-                <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Filtrar</button>
-                <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="ClearFiltersAsync">Limpiar</button>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <StatCard Label="Alumnos" Value="@_totalCount.ToString()" Subtitle="Resultados con los filtros actuales" ColorClass="from-emerald-500 to-teal-600">
+            <Icon>
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0" />
+                </svg>
+            </Icon>
+        </StatCard>
+    </div>
+
+    <form class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md transition-shadow duration-200 hover:shadow-lg" @onsubmit="SearchAsync">
+        <div class="border-b border-slate-100 px-5 py-3.5">
+            <h2 class="text-sm font-bold uppercase tracking-wide text-slate-600">Filtros</h2>
+        </div>
+        <div class="p-5">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <input type="text" placeholder="Nombre" @bind="_filterName" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+                <input type="text" placeholder="Email" @bind="_filterEmail" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+                <select @bind="_filterLevel" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                    <option value="">Nivel: Todos</option>
+                    <option value="Basic">Básico</option>
+                    <option value="Intermediate">Intermedio</option>
+                    <option value="Advanced">Avanzado</option>
+                </select>
+                <div class="flex gap-2">
+                    <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-700">Filtrar</button>
+                    <button type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-all duration-200 hover:bg-slate-50" @onclick="ClearFiltersAsync">Limpiar</button>
+                </div>
             </div>
         </div>
     </form>
 
-    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md transition-shadow duration-200 hover:shadow-lg">
+        <div class="border-b border-slate-100 px-5 py-3.5">
+            <h2 class="text-sm font-bold uppercase tracking-wide text-slate-600">Listado de alumnos</h2>
+        </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 text-sm">
                 <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -50,30 +73,32 @@
                 <tbody class="divide-y divide-slate-100">
                     @if (_loading)
                     {
-                        <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Cargando alumnos...</td></tr>
+                        <tr><td colspan="7" class="px-4 py-10 text-center text-slate-500">Cargando alumnos...</td></tr>
                     }
                     else if (_students.Count == 0)
                     {
-                        <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No hay alumnos que mostrar.</td></tr>
+                        <tr><td colspan="7" class="px-4 py-10 text-center text-slate-500">No hay alumnos que mostrar.</td></tr>
                     }
                     else
                     {
                         @foreach (var student in _students)
                         {
-                            <tr class="hover:bg-slate-50">
-                                <td class="px-4 py-3">
+                            <tr class="transition-colors duration-200 hover:bg-indigo-50/50">
+                                <td class="px-4 py-3.5">
                                     <PhotoAvatar PhotoUrl="@student.Photo" Name="@student.Name" />
                                 </td>
-                                <td class="px-4 py-3">
-                                    <p class="font-medium text-slate-900">@student.Name @student.Surnames</p>
+                                <td class="px-4 py-3.5">
+                                    <p class="font-semibold text-slate-800">@student.Name @student.Surnames</p>
                                 </td>
-                                <td class="px-4 py-3 text-slate-600">@student.Email</td>
-                                <td class="px-4 py-3 text-slate-600">@student.BirthDate.ToString("dd/MM/yyyy")</td>
-                                <td class="px-4 py-3 text-slate-600">@student.Phone</td>
-                                <td class="px-4 py-3 text-slate-600">@LevelLabel(student.Level)</td>
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-3.5 text-slate-600">@student.Email</td>
+                                <td class="px-4 py-3.5 text-slate-600">@student.BirthDate.ToString("dd/MM/yyyy")</td>
+                                <td class="px-4 py-3.5 text-slate-600">@student.Phone</td>
+                                <td class="px-4 py-3.5">
+                                    <span class="@LevelBadgeClass(student.Level)">@LevelLabel(student.Level)</span>
+                                </td>
+                                <td class="px-4 py-3.5">
                                     <div class="flex justify-end gap-2">
-                                        <a href="@($"/students/{student.Id}")" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Ver</a>
+                                        <a href="@($"/students/{student.Id}")" class="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition-all duration-200 hover:bg-indigo-100">Ver</a>
                                     </div>
                                 </td>
                             </tr>
@@ -89,32 +114,32 @@
 
 <Modal Visible="_showForm" Title="Nuevo alumno" OnClose="CloseForm">
     <EditForm Model="this" OnValidSubmit="CreateStudentAsync">
-        <div class="space-y-4">
+        <div class="space-y-5">
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Nombre</label>
-                <InputText @bind-Value="_formName" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                <label class="mb-1.5 block text-sm font-semibold text-slate-700">Nombre</label>
+                <InputText @bind-Value="_formName" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
             </div>
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Apellidos</label>
-                <InputText @bind-Value="_formSurnames" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                <label class="mb-1.5 block text-sm font-semibold text-slate-700">Apellidos</label>
+                <InputText @bind-Value="_formSurnames" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
             </div>
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
-                <InputText type="email" @bind-Value="_formEmail" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                <label class="mb-1.5 block text-sm font-semibold text-slate-700">Email</label>
+                <InputText type="email" @bind-Value="_formEmail" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <label class="mb-1 block text-sm font-medium text-slate-700">Fecha de nacimiento</label>
-                    <InputText type="date" @bind-Value="_formBirthDate" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                    <label class="mb-1.5 block text-sm font-semibold text-slate-700">Fecha de nacimiento</label>
+                    <InputText type="date" @bind-Value="_formBirthDate" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
                 </div>
                 <div>
-                    <label class="mb-1 block text-sm font-medium text-slate-700">Teléfono</label>
-                    <InputText @bind-Value="_formPhone" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                    <label class="mb-1.5 block text-sm font-semibold text-slate-700">Teléfono</label>
+                    <InputText @bind-Value="_formPhone" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
                 </div>
             </div>
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Nivel</label>
-                <InputSelect @bind-Value="_formLevel" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                <label class="mb-1.5 block text-sm font-semibold text-slate-700">Nivel</label>
+                <InputSelect @bind-Value="_formLevel" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
                     <option value="Basic">Básico</option>
                     <option value="Intermediate">Intermedio</option>
                     <option value="Advanced">Avanzado</option>
@@ -124,8 +149,8 @@
             <Alert Message="@_formError" />
 
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="CloseForm">Cancelar</button>
-                <button type="submit" disabled="@_saving" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">@(_saving ? "Guardando..." : "Guardar")</button>
+                <button type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-all duration-200 hover:bg-slate-50" @onclick="CloseForm">Cancelar</button>
+                <button type="submit" disabled="@_saving" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-700 disabled:opacity-60">@(_saving ? "Guardando..." : "Guardar")</button>
             </div>
         </div>
     </EditForm>
@@ -258,4 +283,12 @@
         "Advanced" => "Avanzado",
         _ => level
     };
+
+    private static string LevelBadgeClass(string level) => (level switch
+    {
+        "Basic" => "bg-slate-100 text-slate-700",
+        "Intermediate" => "bg-sky-100 text-sky-700",
+        "Advanced" => "bg-indigo-100 text-indigo-700",
+        _ => "bg-slate-100 text-slate-700"
+    }) + " inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold";
 }

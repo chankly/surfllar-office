@@ -1,0 +1,23 @@
+<div class="@($"group relative overflow-hidden rounded-xl bg-gradient-to-br {ColorClass} p-5 text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg")">
+    <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+            <p class="text-sm font-semibold text-white/80">@Label</p>
+            <p class="mt-1 text-3xl font-bold leading-none tracking-tight">@Value</p>
+            @if (!string.IsNullOrWhiteSpace(Subtitle))
+            {
+                <p class="mt-2 text-xs text-white/75">@Subtitle</p>
+            }
+        </div>
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 ring-1 ring-white/25 transition-transform duration-200 group-hover:scale-110">
+            @Icon
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = string.Empty;
+    [Parameter] public string Value { get; set; } = "0";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string ColorClass { get; set; } = "from-indigo-500 to-indigo-700";
+    [Parameter] public RenderFragment? Icon { get; set; }
+}

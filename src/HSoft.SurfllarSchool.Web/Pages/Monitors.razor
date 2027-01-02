@@ -8,27 +8,50 @@
 <div class="space-y-6">
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Monitores</h1>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">Monitores</h1>
             <p class="mt-1 text-sm text-slate-500">Gestión de los monitores de la escuela.</p>
         </div>
-        <button type="button" class="inline-flex items-center justify-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-700" @onclick="OpenCreate">Nuevo monitor</button>
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:bg-indigo-700 hover:shadow-lg" @onclick="OpenCreate">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5" />
+            </svg>
+            Nuevo monitor
+        </button>
     </div>
 
     <Alert Message="@_error" />
     <Alert Message="@_success" IsError="false" />
 
-    <form class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" @onsubmit="SearchAsync">
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <input type="text" placeholder="Nombre" @bind="_filterName" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
-            <input type="text" placeholder="Email" @bind="_filterEmail" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
-            <div class="flex gap-2">
-                <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Filtrar</button>
-                <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="ClearFiltersAsync">Limpiar</button>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <StatCard Label="Monitores" Value="@_totalCount.ToString()" Subtitle="Monitores activos con los filtros actuales" ColorClass="from-amber-500 to-orange-600">
+            <Icon>
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3 4 7v5c0 4.4 3.4 8.4 8 9 4.6-.6 8-4.6 8-9V7l-8-4Z" />
+                </svg>
+            </Icon>
+        </StatCard>
+    </div>
+
+    <form class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md transition-shadow duration-200 hover:shadow-lg" @onsubmit="SearchAsync">
+        <div class="border-b border-slate-100 px-5 py-3.5">
+            <h2 class="text-sm font-bold uppercase tracking-wide text-slate-600">Filtros</h2>
+        </div>
+        <div class="p-5">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <input type="text" placeholder="Nombre" @bind="_filterName" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+                <input type="text" placeholder="Email" @bind="_filterEmail" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+                <div class="flex gap-2">
+                    <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-700">Filtrar</button>
+                    <button type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-all duration-200 hover:bg-slate-50" @onclick="ClearFiltersAsync">Limpiar</button>
+                </div>
             </div>
         </div>
     </form>
 
-    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md transition-shadow duration-200 hover:shadow-lg">
+        <div class="border-b border-slate-100 px-5 py-3.5">
+            <h2 class="text-sm font-bold uppercase tracking-wide text-slate-600">Listado de monitores</h2>
+        </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 text-sm">
                 <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -44,28 +67,28 @@
                 <tbody class="divide-y divide-slate-100">
                     @if (_loading)
                     {
-                        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Cargando monitores...</td></tr>
+                        <tr><td colspan="6" class="px-4 py-10 text-center text-slate-500">Cargando monitores...</td></tr>
                     }
                     else if (_monitors.Count == 0)
                     {
-                        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No hay monitores que mostrar.</td></tr>
+                        <tr><td colspan="6" class="px-4 py-10 text-center text-slate-500">No hay monitores que mostrar.</td></tr>
                     }
                     else
                     {
                         @foreach (var monitor in _monitors)
                         {
-                            <tr class="hover:bg-slate-50">
-                                <td class="px-4 py-3">
+                            <tr class="transition-colors duration-200 hover:bg-indigo-50/50">
+                                <td class="px-4 py-3.5">
                                     <PhotoAvatar PhotoUrl="@monitor.Photo" Name="@monitor.Name" />
                                 </td>
-                                <td class="px-4 py-3 font-medium text-slate-900">@monitor.Name</td>
-                                <td class="px-4 py-3 text-slate-600">@monitor.Email</td>
-                                <td class="px-4 py-3 text-slate-600">@monitor.Phone</td>
-                                <td class="px-4 py-3 text-slate-600">@monitor.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-3.5 font-semibold text-slate-800">@monitor.Name</td>
+                                <td class="px-4 py-3.5 text-slate-600">@monitor.Email</td>
+                                <td class="px-4 py-3.5 text-slate-600">@monitor.Phone</td>
+                                <td class="px-4 py-3.5 text-slate-600">@monitor.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="px-4 py-3.5">
                                     <div class="flex justify-end gap-2">
-                                        <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50" @onclick="() => OpenPhoto(monitor)">Foto</button>
-                                        <button type="button" class="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50" disabled="@_deletingId.Equals(monitor.Id)" @onclick="() => DeleteMonitorAsync(monitor)">Eliminar</button>
+                                        <button type="button" class="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition-all duration-200 hover:bg-indigo-100" @onclick="() => OpenPhoto(monitor)">Foto</button>
+                                        <button type="button" class="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 transition-all duration-200 hover:bg-rose-50" disabled="@_deletingId.Equals(monitor.Id)" @onclick="() => DeleteMonitorAsync(monitor)">Eliminar</button>
                                     </div>
                                 </td>
                             </tr>
@@ -81,30 +104,30 @@
 
 <Modal Visible="_showForm" Title="Nuevo monitor" OnClose="CloseForm">
     <EditForm Model="this" OnValidSubmit="CreateMonitorAsync">
-        <div class="space-y-4">
+        <div class="space-y-5">
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Nombre</label>
-                <InputText @bind-Value="_formName" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                <label class="mb-1.5 block text-sm font-semibold text-slate-700">Nombre</label>
+                <InputText @bind-Value="_formName" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
             </div>
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
-                <InputText type="email" @bind-Value="_formEmail" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                <label class="mb-1.5 block text-sm font-semibold text-slate-700">Email</label>
+                <InputText type="email" @bind-Value="_formEmail" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
             </div>
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Contraseña</label>
-                <InputText type="password" @bind-Value="_formPassword" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
-                <p class="mt-1 text-xs text-slate-500">Mínimo 6 caracteres, con mayúscula, minúscula, número y símbolo.</p>
+                <label class="mb-1.5 block text-sm font-semibold text-slate-700">Contraseña</label>
+                <InputText type="password" @bind-Value="_formPassword" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+                <p class="mt-1.5 text-xs text-slate-500">Mínimo 6 caracteres, con mayúscula, minúscula, número y símbolo.</p>
             </div>
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Teléfono</label>
-                <InputText @bind-Value="_formPhone" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+                <label class="mb-1.5 block text-sm font-semibold text-slate-700">Teléfono</label>
+                <InputText @bind-Value="_formPhone" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
             </div>
 
             <Alert Message="@_formError" />
 
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @onclick="CloseForm">Cancelar</button>
-                <button type="submit" disabled="@_saving" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">@(_saving ? "Guardando..." : "Guardar")</button>
+                <button type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-all duration-200 hover:bg-slate-50" @onclick="CloseForm">Cancelar</button>
+                <button type="submit" disabled="@_saving" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-700 disabled:opacity-60">@(_saving ? "Guardando..." : "Guardar")</button>
             </div>
         </div>
     </EditForm>

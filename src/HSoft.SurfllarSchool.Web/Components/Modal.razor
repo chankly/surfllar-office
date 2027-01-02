@@ -1,12 +1,14 @@
 @if (Visible)
 {
-    <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center" @onclick="CloseAsync">
-        <div class="max-h-[90vh] w-full @MaxWidthClass overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" @onclick:stopPropagation="true">
-            <div class="mb-4 flex items-center justify-between gap-4">
-                <h2 class="text-lg font-semibold text-slate-900">@Title</h2>
-                <button type="button" class="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700" @onclick="CloseAsync" aria-label="Cerrar">✕</button>
+    <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-4 backdrop-blur-sm sm:items-center" @onclick="CloseAsync">
+        <div class="max-h-[90vh] w-full @MaxWidthClass overflow-y-auto rounded-xl bg-white shadow-2xl ring-1 ring-slate-900/5" @onclick:stopPropagation="true">
+            <div class="flex items-center justify-between gap-4 border-b border-slate-100 px-6 py-4">
+                <h2 class="text-lg font-bold tracking-tight text-slate-800">@Title</h2>
+                <button type="button" class="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:bg-slate-100 hover:text-slate-700" @onclick="CloseAsync" aria-label="Cerrar">✕</button>
             </div>
-            @ChildContent
+            <div class="px-6 py-5">
+                @ChildContent
+            </div>
         </div>
     </div>
 }
