@@ -1,5 +1,6 @@
 ﻿using HSoft.SurfllarSchool.Domain.Entities.Attachments;
 using HSoft.SurfllarSchool.Domain.Entities.Enrollments;
+using HSoft.SurfllarSchool.Domain.Entities.Expenses;
 using HSoft.SurfllarSchool.Domain.Entities.Students;
 using HSoft.SurfllarSchool.Domain.Entities.SurfClasses;
 using HSoft.SurfllarSchool.Persistence.Extensions;
@@ -20,6 +21,7 @@ namespace HSoft.SurfllarSchool.Persistence
         public DbSet<SurfClass> SurfClasses => Set<SurfClass>();
         public DbSet<Enrollment> Enrollments => Set<Enrollment>();
         public DbSet<Attachment> Attachments => Set<Attachment>();
+        public DbSet<Expense> Expenses => Set<Expense>();
 
         public MyCompanyDbContext(DbContextOptions<MyCompanyDbContext> options, IMediator mediator) : base(options)
         {
