@@ -217,7 +217,7 @@ Reglas:
 ### 5.5 Reservas clase–alumno
 
 - **UC-RE-01 Reservar alumno en clase**: crea un `Enrollment` para una clase no eliminada y un alumno existentes, en estado `Reserved`. Se rechaza si el alumno ya tiene una reserva en esa clase.
-- **UC-RE-02 Listar reservas de una clase**: devuelve las reservas de la clase con alumno, estado, comentario y metadatos de adjuntos.
+- **UC-RE-02 Listar reservas de una clase**: devuelve las reservas de la clase con alumno (incluida su foto como URL `/api/students/{studentId}/photo` en `studentPhoto` o `null`), estado, comentario y metadatos de adjuntos.
 - **UC-RE-03 Cambiar estado**: cambia `Status` a cualquier otro de los cinco valores.
 - **UC-RE-04 Editar comentario**: actualiza `Comment`.
 - **UC-RE-05 Subir adjunto**: asocia una foto o vídeo a una reserva. Valida tipo y tamaño configurados; guarda el binario en disco local y los metadatos en base de datos.

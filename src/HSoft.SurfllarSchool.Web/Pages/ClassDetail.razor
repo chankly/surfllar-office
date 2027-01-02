@@ -48,69 +48,83 @@
                 <button type="button" disabled="@_busy" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60" @onclick="OpenStudentPickerAsync">Añadir alumno</button>
             </div>
 
-            <div class="mt-5 space-y-4">
+            <div class="mt-5 space-y-3">
                 @if (_enrollments.Count == 0)
                 {
                     <p class="rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">Esta clase aún no tiene alumnos reservados.</p>
                 }
                 else
                 {
-                    @foreach (var enrollment in _enrollments)
+                    @for (var index = 0; index < _enrollments.Count; index++)
                     {
-                        <div class="rounded-xl border border-slate-200 p-4">
-                            <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                                <div>
-                                    <p class="font-semibold text-slate-900">@enrollment.StudentName @enrollment.StudentSurnames</p>
-                                    <p class="mt-1 text-xs text-slate-500">Reserva @enrollment.Id</p>
+                        var enrollment = _enrollments[index];
+                        var isExpanded = _expanded.Contains(enrollment.Id);
+                        var fullName = $"{enrollment.StudentName} {enrollment.StudentSurnames}".Trim();
+                        var rowBackground = index % 2 == 0 ? "bg-sky-50" : "bg-white";
+                        <div class="@rowBackground overflow-hidden rounded-xl border border-slate-200">
+                            <button type="button" class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-sky-100/70" @onclick="() => Toggle(enrollment.Id)">
+                                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                                    <PhotoAvatar PhotoUrl="@enrollment.StudentPhoto" Name="@fullName" SizeClass="h-11 w-11 text-sm" />
+                                    <span class="font-semibold text-slate-900">@fullName</span>
+                                    <span class="@StatusBadgeClass(enrollment.Status)">@StatusLabel(enrollment.Status)</span>
                                 </div>
-                                <div class="flex items-center gap-2">
-                                    <label class="text-xs font-medium text-slate-500">Estado</label>
-                                    <select value="@enrollment.Status" disabled="@_busy" @onchange="e => ChangeStatusAsync(enrollment, e.Value?.ToString() ?? string.Empty)" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
-                                        @foreach (var option in StatusOptions)
+                                <svg class="@(isExpanded ? "rotate-180" : "") h-5 w-5 shrink-0 text-slate-500 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                                </svg>
+                            </button>
+
+                            @if (isExpanded)
+                            {
+                                <div class="space-y-4 border-t border-slate-200 bg-white/60 px-4 py-4">
+                                    <div>
+                                        <label class="mb-1 block text-xs font-medium text-slate-500">Comentario</label>
+                                        <div class="flex flex-col gap-2 sm:flex-row">
+                                            <textarea rows="2" value="@GetComment(enrollment)" disabled="@_busy" @onchange="e => SetComment(enrollment, e.Value?.ToString())" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" placeholder="Sin comentario"></textarea>
+                                            <button type="button" disabled="@_busy" class="self-end rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60" @onclick="() => SaveCommentAsync(enrollment)">Guardar</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="border-t border-slate-100 pt-4">
+                                        <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Adjuntos</p>
+                                            <label class="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                                                Subir adjunto
+                                                <InputFile class="sr-only" disabled="@_busy" OnChange="e => UploadAttachmentAsync(enrollment.Id, e)" />
+                                            </label>
+                                        </div>
+
+                                        @if (enrollment.Attachments.Count == 0)
                                         {
-                                            <option value="@option.Value">@option.Label</option>
+                                            <p class="mt-2 text-xs text-slate-500">Sin adjuntos.</p>
                                         }
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="mt-4">
-                                <label class="mb-1 block text-xs font-medium text-slate-500">Comentario</label>
-                                <div class="flex flex-col gap-2 sm:flex-row">
-                                    <textarea rows="2" value="@GetComment(enrollment)" disabled="@_busy" @onchange="e => SetComment(enrollment, e.Value?.ToString())" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" placeholder="Sin comentario"></textarea>
-                                    <button type="button" disabled="@_busy" class="self-end rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60" @onclick="() => SaveCommentAsync(enrollment)">Guardar</button>
-                                </div>
-                            </div>
-
-                            <div class="mt-4 border-t border-slate-100 pt-4">
-                                <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Adjuntos</p>
-                                    <label class="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                                        Subir adjunto
-                                        <InputFile class="sr-only" disabled="@_busy" OnChange="e => UploadAttachmentAsync(enrollment.Id, e)" />
-                                    </label>
-                                </div>
-
-                                @if (enrollment.Attachments.Count == 0)
-                                {
-                                    <p class="mt-2 text-xs text-slate-500">Sin adjuntos.</p>
-                                }
-                                else
-                                {
-                                    <ul class="mt-2 space-y-1">
-                                        @foreach (var attachment in enrollment.Attachments)
+                                        else
                                         {
-                                            <li class="flex flex-col justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm sm:flex-row sm:items-center">
-                                                <span class="truncate text-slate-700">@attachment.FileName <span class="text-xs text-slate-400">(@FormatSize(attachment.SizeBytes))</span></span>
-                                                <span class="flex gap-2">
-                                                    <button type="button" disabled="@_busy" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-60" @onclick="() => DownloadAttachmentAsync(enrollment.Id, attachment)">Descargar</button>
-                                                    <button type="button" disabled="@_busy" class="rounded-lg border border-red-300 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60" @onclick="() => DeleteAttachmentAsync(enrollment.Id, attachment)">Eliminar</button>
-                                                </span>
-                                            </li>
+                                            <ul class="mt-2 space-y-1">
+                                                @foreach (var attachment in enrollment.Attachments)
+                                                {
+                                                    <li class="flex flex-col justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm sm:flex-row sm:items-center">
+                                                        <span class="truncate text-slate-700">@attachment.FileName <span class="text-xs text-slate-400">(@FormatSize(attachment.SizeBytes))</span></span>
+                                                        <span class="flex gap-2">
+                                                            <button type="button" disabled="@_busy" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60" @onclick="() => DownloadAttachmentAsync(enrollment.Id, attachment)">Descargar</button>
+                                                            <button type="button" disabled="@_busy" class="rounded-lg border border-red-300 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60" @onclick="() => DeleteAttachmentAsync(enrollment.Id, attachment)">Eliminar</button>
+                                                        </span>
+                                                    </li>
+                                                }
+                                            </ul>
                                         }
-                                    </ul>
-                                }
-                            </div>
+                                    </div>
+
+                                    <div class="border-t border-slate-100 pt-4">
+                                        <label class="mb-1 block text-xs font-medium text-slate-500">Estado</label>
+                                        <select value="@enrollment.Status" disabled="@_busy" @onchange="e => ChangeStatusAsync(enrollment, e.Value?.ToString() ?? string.Empty)" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                                            @foreach (var option in StatusOptions)
+                                            {
+                                                <option value="@option.Value">@option.Label</option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+                            }
                         </div>
                     }
                 }
@@ -189,6 +203,7 @@
     private List<MonitorDto> _monitors = [];
     private List<EnrollmentDto> _enrollments = [];
     private Dictionary<Guid, string?> _comments = [];
+    private readonly HashSet<Guid> _expanded = [];
     private bool _loading;
     private bool _busy;
     private string? _error;
@@ -250,6 +265,12 @@
     private void SetComment(EnrollmentDto enrollment, string? value)
     {
         _comments[enrollment.Id] = value;
+    }
+
+    private void Toggle(Guid enrollmentId)
+    {
+        if (!_expanded.Add(enrollmentId))
+            _expanded.Remove(enrollmentId);
     }
 
     private async Task OpenStudentPickerAsync()
@@ -449,6 +470,26 @@
             _busy = false;
         }
     }
+
+    private static string StatusLabel(string status) => status switch
+    {
+        "Reserved" => "Reservada",
+        "CompletedAndPaid" => "Realizada y pagada",
+        "CompletedPendingPayment" => "Realizada y pendiente de pago",
+        "PaidPendingCompletion" => "Pagada y pendiente de realizar",
+        "Cancelled" => "Cancelada",
+        _ => status
+    };
+
+    private static string StatusBadgeClass(string status) => status switch
+    {
+        "Reserved" => "bg-sky-100 text-sky-700",
+        "CompletedAndPaid" => "bg-emerald-100 text-emerald-700",
+        "CompletedPendingPayment" => "bg-amber-100 text-amber-800",
+        "PaidPendingCompletion" => "bg-indigo-100 text-indigo-700",
+        "Cancelled" => "bg-red-100 text-red-700",
+        _ => "bg-slate-100 text-slate-700"
+    } + " inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium";
 
     private static string LevelLabel(string level) => level switch
     {
