@@ -59,6 +59,14 @@
                                 <label class="mb-1 block text-sm font-medium text-slate-700">Teléfono</label>
                                 <InputText @bind-Value="_formPhone" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
                             </div>
+                            <div>
+                                <label class="mb-1 block text-sm font-medium text-slate-700">Nivel</label>
+                                <InputSelect @bind-Value="_formLevel" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                                    <option value="Basic">Básico</option>
+                                    <option value="Intermediate">Intermedio</option>
+                                    <option value="Advanced">Avanzado</option>
+                                </InputSelect>
+                            </div>
                         </div>
 
                         <div class="mt-6 flex justify-end gap-2 border-t border-slate-100 pt-4">
@@ -88,6 +96,10 @@
                             <div>
                                 <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Teléfono</dt>
                                 <dd class="mt-1 text-sm font-medium text-slate-900">@(_student.Phone ?? "—")</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Nivel</dt>
+                                <dd class="mt-1 text-sm font-medium text-slate-900">@LevelLabel(_student.Level)</dd>
                             </div>
                         </dl>
                     }
@@ -220,6 +232,7 @@
     private string _formEmail = string.Empty;
     private string _formBirthDate = string.Empty;
     private string _formPhone = string.Empty;
+    private string _formLevel = "Basic";
 
     private bool _photoBusy;
     private string? _photoError;
@@ -270,6 +283,7 @@
         _formEmail = _student.Email;
         _formBirthDate = _student.BirthDate.ToString("yyyy-MM-dd");
         _formPhone = _student.Phone ?? string.Empty;
+        _formLevel = _student.Level;
     }
 
     private void StartEdit()
@@ -306,12 +320,18 @@
             return;
         }
 
+        if (!IsValidLevel(_formLevel))
+        {
+            _formError = "El nivel no es válido.";
+            return;
+        }
+
         _saving = true;
         try
         {
             var surnames = string.IsNullOrWhiteSpace(_formSurnames) ? null : _formSurnames.Trim();
             var phone = string.IsNullOrWhiteSpace(_formPhone) ? null : _formPhone.Trim();
-            await ApiClient.UpdateStudentAsync(StudentId, new UpdateStudentRequest(_formName.Trim(), surnames, _formEmail.Trim(), birthDate, phone));
+            await ApiClient.UpdateStudentAsync(StudentId, new UpdateStudentRequest(_formName.Trim(), surnames, _formEmail.Trim(), birthDate, phone, _formLevel));
             _student = await ApiClient.GetStudentAsync(StudentId);
             PopulateForm();
             _editing = false;
@@ -469,6 +489,16 @@
         "PaidPendingCompletion" => "Pagada y pendiente de realizar",
         "Cancelled" => "Cancelada",
         _ => status
+    };
+
+    private static bool IsValidLevel(string level) => level is "Basic" or "Intermediate" or "Advanced";
+
+    private static string LevelLabel(string level) => level switch
+    {
+        "Basic" => "Básico",
+        "Intermediate" => "Intermedio",
+        "Advanced" => "Avanzado",
+        _ => level
     };
 
     private static string StatusBadgeClass(string status) => status switch

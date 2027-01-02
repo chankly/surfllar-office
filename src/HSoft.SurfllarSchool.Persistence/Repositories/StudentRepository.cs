@@ -1,5 +1,6 @@
 using HSoft.SurfllarSchool.Application.Repositories;
 using HSoft.SurfllarSchool.Domain.Entities.Students;
+using HSoft.SurfllarSchool.Domain.Enumerations;
 using Microsoft.EntityFrameworkCore;
 
 namespace HSoft.SurfllarSchool.Persistence.Repositories
@@ -21,6 +22,7 @@ namespace HSoft.SurfllarSchool.Persistence.Repositories
         public async Task<(IReadOnlyList<Student> Items, int TotalCount)> ListAsync(
             string? email,
             string? name,
+            StudentLevel? level,
             int page,
             int pageSize,
             CancellationToken cancellationToken = default)
@@ -38,6 +40,9 @@ namespace HSoft.SurfllarSchool.Persistence.Repositories
                 var term = name.Trim().ToLowerInvariant();
                 query = query.Where(x => x.Name.ToLower().Contains(term));
             }
+
+            if (level.HasValue)
+                query = query.Where(x => x.Level == level.Value);
 
             var totalCount = await query.CountAsync(cancellationToken);
             var items = await query

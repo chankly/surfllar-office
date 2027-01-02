@@ -51,6 +51,7 @@ El servicio expone endpoints REST que consumirá un frontend posterior (aplicaci
 | Clase | `SurfClass` | Sesión de surf programada |
 | Clase–alumno | `Enrollment` | Relación entre un alumno y una clase |
 | Estado de reserva | `EnrollmentStatus` | Estado de la reserva |
+| Nivel del alumno | `StudentLevel` | Nivel de surf del alumno (`Basic`, `Intermediate`, `Advanced`) |
 | Adjunto | `Attachment` | Foto o vídeo asociado a una reserva |
 
 Todas las entidades tienen identificador `Id` de tipo `Guid`. Las entidades de dominio tienen propiedades con setter privado y fábrica estática `Create(...)`.
@@ -87,12 +88,14 @@ Reglas:
 | Email | `Email` | `string` | Sí | Único en el sistema (case-insensitive) |
 | Fecha de nacimiento | `BirthDate` | `DateOnly` | Sí | |
 | Teléfono | `Phone` | `string?` | No | |
+| Nivel | `Level` | `StudentLevel` | Sí | `Basic`, `Intermediate` o `Advanced`; los alumnos existentes se migran a `Basic` |
 | Fecha de alta | `CreatedAt` | `DateTime` (UTC) | Sí, sistema | |
 | Clases | `Enrollments` | colección de `Enrollment` | — | Relación con las clases del alumno |
 
 Reglas:
 
 - El email es único entre alumnos (normalizado y comparado sin distinguir mayúsculas).
+- El nivel es obligatorio y toma uno de los valores `Basic`, `Intermediate` o `Advanced`.
 - El alumno no tiene borrado lógico ni físico en v1.
 
 ### 4.3 Clase (`SurfClass`)
@@ -180,10 +183,10 @@ Reglas:
 
 ### 5.2 Alumnos
 
-- **UC-AL-01 Alta de alumno**: crea un `Student`. Requeridos `Name`, `Email`, `BirthDate`. Si el email ya existe en el sistema, se rechaza. `CreatedAt` se asigna por el sistema.
-- **UC-AL-02 Listado de alumnos**: paginado; filtros opcionales por `email` y `name` (coincidencia parcial, case-insensitive).
-- **UC-AL-03 Consulta de alumno**: obtiene un alumno por `Id`; si no existe, `404`.
-- **UC-AL-04 Edición de alumno**: actualiza los datos del alumno (incluido email, sin tocar la foto). El email sigue siendo obligatorio y único (excluyendo al propio alumno). Si no existe, `404`.
+- **UC-AL-01 Alta de alumno**: crea un `Student`. Requeridos `Name`, `Email`, `BirthDate` y `Level` (`Basic`, `Intermediate` o `Advanced`). Si el email ya existe en el sistema, se rechaza. `CreatedAt` se asigna por el sistema.
+- **UC-AL-02 Listado de alumnos**: paginado; filtros opcionales por `email` y `name` (coincidencia parcial, case-insensitive) y por `level` (coincidencia exacta).
+- **UC-AL-03 Consulta de alumno**: obtiene un alumno por `Id`, incluido su `Level`; si no existe, `404`.
+- **UC-AL-04 Edición de alumno**: actualiza los datos del alumno (incluidos email y nivel, sin tocar la foto). El email sigue siendo obligatorio y único (excluyendo al propio alumno) y `Level` obligatorio. Si no existe, `404`.
 - **UC-AL-05 Subir/reemplazar foto de alumno**: `PUT /api/students/{id}/photo` con `multipart/form-data` (campo `file`). Solo admite imágenes permitidas dentro del tamaño máximo configurado; guarda el archivo con nombre único (`Guid` + extensión) en el área de fotos de alumnos (`Storage:StudentsPhotosPath`, `/app/storage/students` en Docker). Si ya existía foto, elimina el archivo anterior tras persistir el nuevo. Responde `204`; `400` si tipo/tamaño no es válido; `404` si el alumno no existe.
 - **UC-AL-06 Descargar foto de alumno**: `GET /api/students/{id}/photo` devuelve el binario con su `Content-Type`; `404` si el alumno no existe o no tiene foto.
 - **UC-AL-07 Eliminar foto de alumno**: `DELETE /api/students/{id}/photo` elimina el archivo, deja `Photo = null` y responde `204`; `404` si el alumno no existe o no tiene foto.
@@ -246,3 +249,4 @@ Interpretaciones adoptadas (pendientes de confirmar si no se indicó lo contrari
 4. El listado de monitores excluye los eliminados (no tiene parámetro `includeDeleted`).
 5. Paginación con `page` 1-based, `pageSize` por defecto 20 y máximo 100; monitores y alumnos ordenados por `Name` ascendente y clases por `ScheduledAt` ascendente.
 6. Los mensajes de error de la API se escriben en inglés, en línea con el código y la plantilla existente.
+7. El filtro `level` del listado de alumnos es por coincidencia exacta del valor del enum.

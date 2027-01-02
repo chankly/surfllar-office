@@ -31,6 +31,7 @@ namespace HSoft.SurfllarSchool.Application.Commands.Students
                 email,
                 data.BirthDate,
                 data.Phone,
+                data.Level!.Value,
                 DateTime.UtcNow);
 
             await _studentRepository.Add(student);

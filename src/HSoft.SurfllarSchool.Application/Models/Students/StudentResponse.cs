@@ -1,3 +1,5 @@
+using HSoft.SurfllarSchool.Domain.Enumerations;
+
 namespace HSoft.SurfllarSchool.Application.Models.Students
 {
     public sealed record StudentResponse(
@@ -8,5 +10,6 @@ namespace HSoft.SurfllarSchool.Application.Models.Students
         string Email,
         DateOnly BirthDate,
         string? Phone,
+        StudentLevel Level,
         DateTime CreatedAt);
 }

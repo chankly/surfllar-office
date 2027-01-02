@@ -8,9 +8,10 @@ namespace HSoft.SurfllarSchool.Web.Models.Students
         string Email,
         DateOnly BirthDate,
         string? Phone,
+        string Level,
         DateTime CreatedAt);
 
-    public sealed record CreateStudentRequest(string Name, string? Surnames, string Email, DateOnly BirthDate, string? Phone);
+    public sealed record CreateStudentRequest(string Name, string? Surnames, string Email, DateOnly BirthDate, string? Phone, string Level);
 
-    public sealed record UpdateStudentRequest(string Name, string? Surnames, string Email, DateOnly BirthDate, string? Phone);
+    public sealed record UpdateStudentRequest(string Name, string? Surnames, string Email, DateOnly BirthDate, string? Phone, string Level);
 }

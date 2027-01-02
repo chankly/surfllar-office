@@ -30,14 +30,14 @@ namespace HSoft.SurfllarSchool.Api.Controllers
         }
 
         /// <summary>
-        /// Lists students with optional email and name filters.
+        /// Lists students with optional email, name and level filters.
         /// </summary>
         [HttpGet]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<IActionResult> List([FromQuery] ListStudentsRequest request, CancellationToken cancellationToken)
         {
             var result = await _mediator.Send(
-                new ListStudentsQuery(request.Email, request.Name, request.Page, request.PageSize),
+                new ListStudentsQuery(request.Email, request.Name, request.Level, request.Page, request.PageSize),
                 cancellationToken);
 
             if (result.IsFailure)

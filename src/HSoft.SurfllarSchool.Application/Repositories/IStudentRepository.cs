@@ -1,4 +1,5 @@
 using HSoft.SurfllarSchool.Domain.Entities.Students;
+using HSoft.SurfllarSchool.Domain.Enumerations;
 using HSoft.SurfllarSchool.Domain.Primitives;
 
 namespace HSoft.SurfllarSchool.Application.Repositories
@@ -10,6 +11,7 @@ namespace HSoft.SurfllarSchool.Application.Repositories
         Task<(IReadOnlyList<Student> Items, int TotalCount)> ListAsync(
             string? email,
             string? name,
+            StudentLevel? level,
             int page,
             int pageSize,
             CancellationToken cancellationToken = default);

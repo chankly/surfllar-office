@@ -41,9 +41,9 @@ namespace HSoft.SurfllarSchool.Web.Services
         public Task DeleteMonitorPhotoAsync(Guid id, CancellationToken cancellationToken = default) =>
             SendWithoutContentAsync(HttpMethod.Delete, $"api/monitors/{id}/photo", cancellationToken);
 
-        public Task<PagedResponse<StudentDto>> GetStudentsAsync(string? email, string? name, int page, int pageSize, CancellationToken cancellationToken = default) =>
+        public Task<PagedResponse<StudentDto>> GetStudentsAsync(string? email, string? name, string? level, int page, int pageSize, CancellationToken cancellationToken = default) =>
             GetAsync<PagedResponse<StudentDto>>(
-                BuildQuery("api/students", ("email", email), ("name", name), ("page", page), ("pageSize", pageSize)),
+                BuildQuery("api/students", ("email", email), ("name", name), ("level", level), ("page", page), ("pageSize", pageSize)),
                 cancellationToken);
 
         public Task<StudentDto> GetStudentAsync(Guid id, CancellationToken cancellationToken = default) =>

@@ -29,6 +29,7 @@ namespace HSoft.SurfllarSchool.Application.Queries.Students
                 student.Email,
                 student.BirthDate,
                 student.Phone,
+                student.Level,
                 student.CreatedAt);
 
             return Result.Success<StudentResponse, AppError>(response);
